@@ -1,0 +1,92 @@
+@import "tailwindcss";
+
+/* Font tokens are declared in a non-inline @theme so they emit real CSS custom
+   properties on :root. That lets the Tailwind `font-sans`/`font-mono`/`font-serif`
+   utilities AND direct `var(--font-mono)` / `var(--font-serif)` inline styles
+   (see src/lib/brand-styles.ts) both resolve. Each token chains to the
+   next/font variable set on <html> in layout.tsx. */
+@theme {
+  --font-sans:
+    var(--font-geist), var(--font-inter), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-mono:
+    var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    "Liberation Mono", "Courier New", monospace;
+  --font-serif: var(--font-playfair), ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+
+  /* Locked brand surfaces: warm off-white (never pure paper white), near-black
+     for inverted surfaces, ink black for text + primary actions. */
+  --color-background: #f8f7f3;
+  --color-foreground: #000000;
+  --color-surface-dark: #0a0a0a;
+  --color-brand-orange: #ffaa40;
+  --color-brand-purple: #9c40ff;
+  --color-brand-green: #00c758;
+
+  --animate-gradient: gradient-shift 8s linear infinite;
+}
+
+@keyframes gradient-shift {
+  0% {
+    background-position: 0%;
+  }
+  100% {
+    background-position: var(--bg-size, 300%) 50%;
+  }
+}
+
+/* Editorial entrance: subtle slide-up + fade. Used for hero stagger. */
+@keyframes vcos-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Same family but smaller travel for in-line word reveals. */
+@keyframes vcos-rise-tight {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Apply only when the user is OK with motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .vcos-rise {
+    opacity: 0;
+    animation: vcos-rise 720ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    animation-delay: var(--vcos-delay, 0ms);
+    will-change: transform, opacity;
+  }
+  .vcos-rise-tight {
+    opacity: 0;
+    animation: vcos-rise-tight 640ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    animation-delay: var(--vcos-delay, 0ms);
+    will-change: transform, opacity;
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+  body {
+    background: var(--color-background);
+    color: var(--color-foreground);
+  }
+  /* Keyboard focus ring (the single transient orange accent allowed per frame). */
+  :where(a, button, [role="button"], input, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-brand-orange);
+    outline-offset: -2px;
+  }
+}
