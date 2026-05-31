@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { NewFundDialog } from "@/components/dashboard/new-fund-dialog";
+import { ThesisEditor } from "@/components/thesis/thesis-editor";
 import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form-error";
 import { RoleBadge } from "@/components/ui/role-badge";
@@ -12,11 +13,13 @@ import { TextField } from "@/components/ui/text-field";
 import { monoFont } from "@/lib/brand-styles";
 import { changePassword, switchFund, updateProfile } from "@/lib/funds/actions";
 import type { FundMembership, Profile } from "@/lib/funds/types";
+import type { ThesisRecord } from "@/lib/thesis/types";
 import { SettingCard } from "./setting-card";
 import { SettingsHeader } from "./settings-header";
 
 const TABS = [
   { id: "profile", label: "Profile" },
+  { id: "thesis", label: "Thesis" },
   { id: "account", label: "Account" },
   { id: "funds", label: "Your funds" },
 ];
@@ -24,9 +27,11 @@ const TABS = [
 export function PersonalSettings({
   profile,
   memberships,
+  thesis,
 }: {
   profile: Profile;
   memberships: FundMembership[];
+  thesis: ThesisRecord | null;
 }) {
   const [tab, setTab] = useState("profile");
 
@@ -34,7 +39,7 @@ export function PersonalSettings({
     <div className="flex flex-col">
       <SettingsHeader
         title="Personal"
-        subtitle="Manage your profile, account, and the funds you belong to."
+        subtitle="Manage your profile, account, thesis, and the funds you belong to."
         tabs={TABS}
         active={tab}
         onChange={setTab}
@@ -42,6 +47,7 @@ export function PersonalSettings({
       <div className="px-6 py-8 md:px-8">
         <div className="max-w-2xl">
           {tab === "profile" ? <ProfileSection initialName={profile.fullName} /> : null}
+          {tab === "thesis" ? <ThesisEditor scope="personal" initial={thesis} canEdit /> : null}
           {tab === "account" ? <AccountSection email={profile.email} /> : null}
           {tab === "funds" ? <YourFundsSection memberships={memberships} /> : null}
         </div>

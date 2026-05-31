@@ -319,6 +319,7 @@ This is the operative visual direction for the VCOS platform UI. It is locked.
   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (new `sb_publishable_…` key format)
   - `SUPABASE_DB_PASSWORD` (CLI only)
   - `RESEND_API_KEY` / `RESEND_FROM_EMAIL` (transactional email; `vcosai.com` is the Resend-verified domain)
+  - `GROQ_API_KEY` (server-only; thesis extraction via `openai/gpt-oss-120b`)
   - `NEXT_PUBLIC_SITE_URL`
 
 ---

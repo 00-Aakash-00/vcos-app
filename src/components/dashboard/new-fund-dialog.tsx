@@ -2,7 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form-error";
 import { Modal } from "@/components/ui/modal";
@@ -36,10 +35,11 @@ export function NewFundDialog({ open, onClose }: NewFundDialogProps) {
         setError(result.error);
         return;
       }
-      toast(`Fund created`, { description: name.trim() });
       setName("");
       onClose();
-      router.refresh();
+      // Open the thesis survey for the new fund (handled by OnboardingController).
+      if (result.data?.fundId) router.push(`/?onboard_fund=${result.data.fundId}`);
+      else router.refresh();
     });
   }
 

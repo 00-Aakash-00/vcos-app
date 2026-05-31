@@ -6,6 +6,31 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "14.5";
   };
+  graphql_public: {
+    Tables: {
+      [_ in never]: never;
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json;
+          operationName?: string;
+          query?: string;
+          variables?: Json;
+        };
+        Returns: Json;
+      };
+    };
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
   public: {
     Tables: {
       fund_invitations: {
@@ -163,6 +188,67 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [];
+      };
+      theses: {
+        Row: {
+          created_at: string;
+          extraction: Json | null;
+          fields: Json;
+          fund_id: string | null;
+          id: string;
+          raw_thesis: string;
+          status: string;
+          updated_at: string;
+          updated_by: string | null;
+          user_id: string | null;
+        };
+        Insert: {
+          created_at?: string;
+          extraction?: Json | null;
+          fields?: Json;
+          fund_id?: string | null;
+          id?: string;
+          raw_thesis?: string;
+          status?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          user_id?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          extraction?: Json | null;
+          fields?: Json;
+          fund_id?: string | null;
+          id?: string;
+          raw_thesis?: string;
+          status?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "theses_fund_id_fkey";
+            columns: ["fund_id"];
+            isOneToOne: false;
+            referencedRelation: "funds";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "theses_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "theses_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
       };
     };
     Views: {
@@ -346,6 +432,9 @@ export type CompositeTypes<
     : never;
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {
       fund_role: ["viewer", "member", "admin"],

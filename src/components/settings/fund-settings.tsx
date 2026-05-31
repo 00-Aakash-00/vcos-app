@@ -4,6 +4,7 @@ import { Copy, Mail, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
+import { ThesisEditor } from "@/components/thesis/thesis-editor";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormError } from "@/components/ui/form-error";
@@ -22,6 +23,7 @@ import {
   revokeInvitation,
 } from "@/lib/funds/actions";
 import type { Fund, FundRole, Invitation, MemberWithProfile } from "@/lib/funds/types";
+import type { ThesisRecord } from "@/lib/thesis/types";
 import { SettingCard } from "./setting-card";
 import { SettingsHeader } from "./settings-header";
 
@@ -38,6 +40,7 @@ interface FundSettingsProps {
   invitations: Invitation[];
   currentUserId: string;
   nowMs: number;
+  thesis: ThesisRecord | null;
 }
 
 export function FundSettings({
@@ -47,6 +50,7 @@ export function FundSettings({
   invitations,
   currentUserId,
   nowMs,
+  thesis,
 }: FundSettingsProps) {
   const isAdmin = role === "admin";
   const [tab, setTab] = useState("general");
@@ -54,12 +58,14 @@ export function FundSettings({
   const tabs = isAdmin
     ? [
         { id: "general", label: "General" },
+        { id: "thesis", label: "Thesis" },
         { id: "members", label: "Members" },
         { id: "invitations", label: "Invitations" },
         { id: "danger", label: "Danger zone" },
       ]
     : [
         { id: "general", label: "General" },
+        { id: "thesis", label: "Thesis" },
         { id: "members", label: "Members" },
         { id: "danger", label: "Danger zone" },
       ];
@@ -77,6 +83,9 @@ export function FundSettings({
         <div className="max-w-2xl">
           {tab === "general" ? (
             <GeneralSection fund={fund} isAdmin={isAdmin} memberCount={members.length} />
+          ) : null}
+          {tab === "thesis" ? (
+            <ThesisEditor scope="fund" fundId={fund.id} initial={thesis} canEdit={isAdmin} />
           ) : null}
           {tab === "members" ? (
             <MembersSection
