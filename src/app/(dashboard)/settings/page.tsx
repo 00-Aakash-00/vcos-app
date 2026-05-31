@@ -1,0 +1,39 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { FundSettings } from "@/components/settings/fund-settings";
+import { PersonalSettings } from "@/components/settings/personal-settings";
+import { getCurrentUser, getMyProfile } from "@/lib/auth/queries";
+import { getActiveContext } from "@/lib/funds/context";
+import { getFundMembers, getPendingInvitations } from "@/lib/funds/queries";
+
+export const metadata: Metadata = {
+  title: "Settings",
+  description: "Manage your account and funds.",
+};
+
+export default async function SettingsPage() {
+  const { context, memberships } = await getActiveContext();
+
+  if (context.kind === "personal") {
+    const profile = await getMyProfile();
+    if (!profile) redirect("/login");
+    return <PersonalSettings profile={profile} memberships={memberships} />;
+  }
+
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+
+  const members = await getFundMembers(context.fund.id);
+  const invitations = context.role === "admin" ? await getPendingInvitations(context.fund.id) : [];
+
+  return (
+    <FundSettings
+      fund={context.fund}
+      role={context.role}
+      members={members}
+      invitations={invitations}
+      currentUserId={user.id}
+      nowMs={Date.now()}
+    />
+  );
+}

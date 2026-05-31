@@ -1,6 +1,6 @@
 "use client";
 
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, Settings } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -78,6 +78,18 @@ export function Sidebar() {
           />
         ))}
       </nav>
+
+      <Link
+        href="/settings"
+        aria-label="Settings"
+        title="Settings"
+        className={`mb-1 flex h-9 items-center px-2 text-sm outline-none transition-colors hover:bg-black/[0.04] active:scale-[0.98] ${
+          isActivePath(pathname, "/settings") ? "text-black" : "text-black/55 hover:text-black"
+        } ${collapsed ? "justify-center" : "gap-2.5"}`}
+      >
+        <Settings size={16} strokeWidth={1.5} className="shrink-0" />
+        {collapsed ? null : <span className="whitespace-nowrap">Settings</span>}
+      </Link>
 
       <button
         type="button"

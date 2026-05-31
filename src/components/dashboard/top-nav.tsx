@@ -1,15 +1,27 @@
 import { Bell, Search } from "lucide-react";
-import { monoFont } from "@/lib/brand-styles";
+import type { ActiveContext, FundMembership, Profile } from "@/lib/funds/types";
+import { FundSwitcher } from "./fund-switcher";
 import { MobileNav } from "./mobile-nav";
 import { PageTitle } from "./page-title";
+import { UserMenu } from "./user-menu";
 
-// Top chrome bar. Search + notifications are visual placeholders for v1 (no wiring yet).
-export function TopNav() {
+interface TopNavProps {
+  profile: Profile;
+  context: ActiveContext;
+  memberships: FundMembership[];
+}
+
+// Top chrome bar. Left: workspace switcher + page title. Right: search + bell
+// (visual placeholders for v1) + the account menu. Search/bell are not wired yet.
+export function TopNav({ profile, context, memberships }: TopNavProps) {
   return (
     <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-dashed border-black/25 bg-background px-4 md:px-6">
-      <div className="flex min-w-0 items-center gap-2">
+      <div className="flex min-w-0 items-center gap-1.5">
         <MobileNav />
-        <PageTitle />
+        <FundSwitcher context={context} memberships={memberships} />
+        <span className="hidden sm:flex">
+          <PageTitle />
+        </span>
       </div>
 
       <div className="flex items-center gap-2 sm:gap-3">
@@ -36,16 +48,8 @@ export function TopNav() {
           <Bell size={16} strokeWidth={1.5} />
         </button>
 
-        <div className="flex items-center gap-2.5 border-l border-dashed border-black/25 pl-3">
-          <span className="flex h-8 w-8 items-center justify-center rounded-md bg-[#0a0a0a] text-[11px] font-medium text-white">
-            AH
-          </span>
-          <div className="hidden flex-col leading-tight lg:flex">
-            <span className="text-sm font-medium text-black">Aakash Harish</span>
-            <span className="text-[10px] uppercase tracking-[0.2em] text-black/45" style={monoFont}>
-              General Partner
-            </span>
-          </div>
+        <div className="flex items-center border-l border-dashed border-black/25 pl-2 sm:pl-3">
+          <UserMenu profile={profile} />
         </div>
       </div>
     </header>

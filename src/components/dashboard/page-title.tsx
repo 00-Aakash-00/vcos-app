@@ -10,8 +10,14 @@ export function PageTitle() {
   const label = active?.label ?? "Flow";
 
   return (
-    <span className="text-[11px] uppercase tracking-[0.25em] text-black/45" style={monoFont}>
-      VCOS / <span className="text-black">{label}</span>
+    <span
+      className="flex items-center gap-2 text-[11px] uppercase tracking-[0.25em] text-black/45"
+      style={monoFont}
+    >
+      <span aria-hidden="true" className="text-black/25">
+        /
+      </span>
+      <span className="text-black/55">{label}</span>
     </span>
   );
 }
