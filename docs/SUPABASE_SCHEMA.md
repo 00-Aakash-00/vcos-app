@@ -29,6 +29,10 @@ Auth and multi-tenant **funds** (organizations) for VCOS_App. Project `vcos`
 | `20260530140400_rls_policies.sql` | All RLS policies |
 | `20260530140500_rpcs.sql` | `greatest_fund_role`, `create_fund`, `get_invitation`, `accept_invitation` |
 | `20260530140600_fix_guard_last_admin_cascade.sql` | Let `guard_last_admin` allow fund-delete cascades (sole admin can delete their fund) |
+| `20260530140700_theses.sql` | `theses` table (one per user/fund), `fields`/`extraction` jsonb, RLS via `private.*` |
+| `20260531120000_inbound.sql` | Inbound mailboxes + AI pitch extraction (see "Inbound" below) |
+| `20260531130000_intake.sql` | Intake `source` (email/manual/website/api) on messages + profiles; `api_keys` (public intake) |
+| `20260601120000_company_profiles_unique_message.sql` | Partial unique index on `company_profiles(message_id)` — one profile per inbound message (idempotency at the DB layer) |
 
 ## Tables
 
@@ -140,6 +144,52 @@ keeps bypassing RLS. `auth.uid()` and helper calls are wrapped as
 (immediate session on sign-up), `site_url = http://localhost:3000`, and the
 localhost / `app.vcosai.com` redirect allow-list. Re-enable confirmations later
 by flipping `[auth.email].enable_confirmations` in `config.toml` and pushing.
+
+## Inbound mailboxes + pitch extraction (`20260531120000_inbound.sql`)
+
+Per-user and per-fund inbound addresses on the catch-all domain. Only the
+`localpart` is stored (globally unique); the full address is `localpart || '@' ||
+INBOUND_DOMAIN`, built in the app so the domain stays env-driven.
+
+- **`mailboxes`** — `user_id?`/`fund_id?` (exactly-one-scope), `localpart` UNIQUE.
+  Minted only by `private.claim_mailbox()` (definer, collision-safe suffixing).
+  Localparts: personal = first-initial + last-name (`Aakash Harish` → `aharish`);
+  fund = hyphenated slug (`Acme Ventures` → `acme-ventures`); collisions → numeric
+  suffix. `compute_localpart(name, kind)` is the single source of truth. Backfilled
+  for existing rows; minted forward by `profiles_mint_mailbox` / `funds_mint_mailbox`
+  triggers. RLS: own personal, or any fund you belong to.
+- **`inbound_events`** — `svix_id` PK, idempotency for the at-least-once webhook. Service-role only.
+- **`inbound_messages`** — one row per received email: `mailbox_id`, denorm scope,
+  Resend ids, threading headers, `forwarding_chain jsonb`, `status`
+  (`received→fetched→parsed→extracted→failed`). RLS select owner/member; written by service role.
+- **`inbound_attachments`** — per-attachment: Storage paths, `kind` (`deck`/`other`),
+  LlamaParse `parse_job_id`/`parse_status`, persisted `markdown`. RLS via
+  `private.message_in_scope()` (definer, non-recursive).
+- **`company_profiles`** — the extracted entity: company/pitch/industry/people +
+  `fields`/`extraction` jsonb (thesis convention), `status`
+  (`extracting→extracted→reviewing→diligence→passed→failed`). Surfaces in Flow, then
+  Clarity on `diligence`. RLS select owner/member; UPDATE for owner or fund member (write role).
+- **RPCs:** `ensure_my_mailbox()` (authenticated; mints-if-absent backstop),
+  `get_fund_mailbox(fund_id)` (membership-checked). **Storage:** private bucket
+  `inbound-attachments`; access only via server-minted signed URLs.
+
+## Intake sources + API keys (`20260531130000_intake.sql`)
+
+Generalizes inbound to four **sources**: an intake can arrive by `email` (Resend),
+`manual` (a user uploads a deck + notes in-app), `website` (a public form on the
+user's/fund's own site), or `api` (a direct API call). All four flow through the
+same parse → extract pipeline.
+
+- **`inbound_messages`** gains `source` (default `email`), `notes` (manual note /
+  form message), `submission` jsonb (dynamic optional form fields). `resend_email_id`
+  and `from_email` are now nullable (non-email intakes have neither). **`company_profiles`**
+  gains `source`, copied from its message so the UI can attribute every deal.
+- **`api_keys`** — a capability for the public intake endpoint, scoped to a user
+  (personal) or fund. Only the SHA-256 **hash** is stored (`token_hash`); the raw
+  token is shown once at creation. `token_prefix` is for display. RLS: see your own
+  / your funds' keys; create personal keys for yourself or fund keys as a member+;
+  revoke = UPDATE `revoked_at`. The public `POST /api/intake` endpoint hashes the
+  presented key and resolves the scope via the service client.
 
 ## Regenerating types
 

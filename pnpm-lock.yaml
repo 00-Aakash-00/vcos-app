@@ -17,6 +17,9 @@ importers:
       groq-sdk:
         specifier: ^1.2.1
         version: 1.2.1
+      ipaddr.js:
+        specifier: ^2.4.0
+        version: 2.4.0
       lucide-react:
         specifier: 1.17.0
         version: 1.17.0(react@19.2.6)
@@ -713,6 +716,10 @@ packages:
   iceberg-js@0.8.1:
     resolution: {integrity: sha512-1dhVQZXhcHje7798IVM+xoo/1ZdVfzOMIc8/rgVSijRK38EDqOJoGula9N/8ZI5RD8QTxNQtK/Gozpr+qUqRRA==}
     engines: {node: '>=20.0.0'}
+
+  ipaddr.js@2.4.0:
+    resolution: {integrity: sha512-9VGk3HGanVE6JoZXHiCpnGy5X0jYDnN4EA4lntFPj+1vIWlFhIylq2CrrCOJH9EAhc5CYhq18F2Av2tgoAPsYQ==}
+    engines: {node: '>= 10'}
 
   jiti@2.7.0:
     resolution: {integrity: sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ==}
@@ -1455,6 +1462,8 @@ snapshots:
   groq-sdk@1.2.1: {}
 
   iceberg-js@0.8.1: {}
+
+  ipaddr.js@2.4.0: {}
 
   jiti@2.7.0: {}
 

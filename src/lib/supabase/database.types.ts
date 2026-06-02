@@ -6,33 +6,160 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "14.5";
   };
-  graphql_public: {
-    Tables: {
-      [_ in never]: never;
-    };
-    Views: {
-      [_ in never]: never;
-    };
-    Functions: {
-      graphql: {
-        Args: {
-          extensions?: Json;
-          operationName?: string;
-          query?: string;
-          variables?: Json;
-        };
-        Returns: Json;
-      };
-    };
-    Enums: {
-      [_ in never]: never;
-    };
-    CompositeTypes: {
-      [_ in never]: never;
-    };
-  };
   public: {
     Tables: {
+      api_keys: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          fund_id: string | null;
+          id: string;
+          label: string | null;
+          last_used_at: string | null;
+          revoked_at: string | null;
+          token_hash: string;
+          token_prefix: string;
+          user_id: string | null;
+        };
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          fund_id?: string | null;
+          id?: string;
+          label?: string | null;
+          last_used_at?: string | null;
+          revoked_at?: string | null;
+          token_hash: string;
+          token_prefix: string;
+          user_id?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          fund_id?: string | null;
+          id?: string;
+          label?: string | null;
+          last_used_at?: string | null;
+          revoked_at?: string | null;
+          token_hash?: string;
+          token_prefix?: string;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "api_keys_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "api_keys_fund_id_fkey";
+            columns: ["fund_id"];
+            isOneToOne: false;
+            referencedRelation: "funds";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "api_keys_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      company_profiles: {
+        Row: {
+          business_model: string | null;
+          company_name: string | null;
+          created_at: string;
+          domain: string | null;
+          elevator_pitch: string | null;
+          extraction: Json | null;
+          fields: Json;
+          forwarding_chain: Json;
+          fund_id: string | null;
+          id: string;
+          industry: string | null;
+          location: string | null;
+          message_id: string | null;
+          people: Json;
+          source: string;
+          stage: string | null;
+          status: string;
+          updated_at: string;
+          user_id: string | null;
+          website: string | null;
+        };
+        Insert: {
+          business_model?: string | null;
+          company_name?: string | null;
+          created_at?: string;
+          domain?: string | null;
+          elevator_pitch?: string | null;
+          extraction?: Json | null;
+          fields?: Json;
+          forwarding_chain?: Json;
+          fund_id?: string | null;
+          id?: string;
+          industry?: string | null;
+          location?: string | null;
+          message_id?: string | null;
+          people?: Json;
+          source?: string;
+          stage?: string | null;
+          status?: string;
+          updated_at?: string;
+          user_id?: string | null;
+          website?: string | null;
+        };
+        Update: {
+          business_model?: string | null;
+          company_name?: string | null;
+          created_at?: string;
+          domain?: string | null;
+          elevator_pitch?: string | null;
+          extraction?: Json | null;
+          fields?: Json;
+          forwarding_chain?: Json;
+          fund_id?: string | null;
+          id?: string;
+          industry?: string | null;
+          location?: string | null;
+          message_id?: string | null;
+          people?: Json;
+          source?: string;
+          stage?: string | null;
+          status?: string;
+          updated_at?: string;
+          user_id?: string | null;
+          website?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "company_profiles_fund_id_fkey";
+            columns: ["fund_id"];
+            isOneToOne: false;
+            referencedRelation: "funds";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "company_profiles_message_id_fkey";
+            columns: ["message_id"];
+            isOneToOne: false;
+            referencedRelation: "inbound_messages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "company_profiles_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       fund_invitations: {
         Row: {
           accepted_at: string | null;
@@ -165,6 +292,231 @@ export type Database = {
           },
         ];
       };
+      inbound_attachments: {
+        Row: {
+          content_length: number | null;
+          content_type: string | null;
+          created_at: string;
+          error: string | null;
+          filename: string | null;
+          id: string;
+          kind: string;
+          markdown: string | null;
+          message_id: string;
+          parse_job_id: string | null;
+          parse_status: string;
+          pdf_path: string | null;
+          resend_attachment_id: string | null;
+          storage: string;
+          storage_path: string | null;
+        };
+        Insert: {
+          content_length?: number | null;
+          content_type?: string | null;
+          created_at?: string;
+          error?: string | null;
+          filename?: string | null;
+          id?: string;
+          kind?: string;
+          markdown?: string | null;
+          message_id: string;
+          parse_job_id?: string | null;
+          parse_status?: string;
+          pdf_path?: string | null;
+          resend_attachment_id?: string | null;
+          storage?: string;
+          storage_path?: string | null;
+        };
+        Update: {
+          content_length?: number | null;
+          content_type?: string | null;
+          created_at?: string;
+          error?: string | null;
+          filename?: string | null;
+          id?: string;
+          kind?: string;
+          markdown?: string | null;
+          message_id?: string;
+          parse_job_id?: string | null;
+          parse_status?: string;
+          pdf_path?: string | null;
+          resend_attachment_id?: string | null;
+          storage?: string;
+          storage_path?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "inbound_attachments_message_id_fkey";
+            columns: ["message_id"];
+            isOneToOne: false;
+            referencedRelation: "inbound_messages";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      inbound_events: {
+        Row: {
+          resend_email_id: string | null;
+          seen_at: string;
+          svix_id: string;
+        };
+        Insert: {
+          resend_email_id?: string | null;
+          seen_at?: string;
+          svix_id: string;
+        };
+        Update: {
+          resend_email_id?: string | null;
+          seen_at?: string;
+          svix_id?: string;
+        };
+        Relationships: [];
+      };
+      inbound_messages: {
+        Row: {
+          body_html: string | null;
+          body_text: string | null;
+          cc_addrs: string[] | null;
+          error: string | null;
+          forwarding_chain: Json;
+          from_email: string | null;
+          from_name: string | null;
+          fund_id: string | null;
+          id: string;
+          in_reply_to: string | null;
+          mailbox_id: string;
+          message_id: string | null;
+          notes: string | null;
+          processed_at: string | null;
+          raw_headers: Json | null;
+          received_at: string;
+          references_ids: string[] | null;
+          resend_email_id: string | null;
+          source: string;
+          status: string;
+          subject: string | null;
+          submission: Json | null;
+          svix_id: string | null;
+          to_addrs: string[] | null;
+          user_id: string | null;
+        };
+        Insert: {
+          body_html?: string | null;
+          body_text?: string | null;
+          cc_addrs?: string[] | null;
+          error?: string | null;
+          forwarding_chain?: Json;
+          from_email?: string | null;
+          from_name?: string | null;
+          fund_id?: string | null;
+          id?: string;
+          in_reply_to?: string | null;
+          mailbox_id: string;
+          message_id?: string | null;
+          notes?: string | null;
+          processed_at?: string | null;
+          raw_headers?: Json | null;
+          received_at?: string;
+          references_ids?: string[] | null;
+          resend_email_id?: string | null;
+          source?: string;
+          status?: string;
+          subject?: string | null;
+          submission?: Json | null;
+          svix_id?: string | null;
+          to_addrs?: string[] | null;
+          user_id?: string | null;
+        };
+        Update: {
+          body_html?: string | null;
+          body_text?: string | null;
+          cc_addrs?: string[] | null;
+          error?: string | null;
+          forwarding_chain?: Json;
+          from_email?: string | null;
+          from_name?: string | null;
+          fund_id?: string | null;
+          id?: string;
+          in_reply_to?: string | null;
+          mailbox_id?: string;
+          message_id?: string | null;
+          notes?: string | null;
+          processed_at?: string | null;
+          raw_headers?: Json | null;
+          received_at?: string;
+          references_ids?: string[] | null;
+          resend_email_id?: string | null;
+          source?: string;
+          status?: string;
+          subject?: string | null;
+          submission?: Json | null;
+          svix_id?: string | null;
+          to_addrs?: string[] | null;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "inbound_messages_fund_id_fkey";
+            columns: ["fund_id"];
+            isOneToOne: false;
+            referencedRelation: "funds";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "inbound_messages_mailbox_id_fkey";
+            columns: ["mailbox_id"];
+            isOneToOne: false;
+            referencedRelation: "mailboxes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "inbound_messages_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mailboxes: {
+        Row: {
+          created_at: string;
+          fund_id: string | null;
+          id: string;
+          localpart: string;
+          user_id: string | null;
+        };
+        Insert: {
+          created_at?: string;
+          fund_id?: string | null;
+          id?: string;
+          localpart: string;
+          user_id?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          fund_id?: string | null;
+          id?: string;
+          localpart?: string;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mailboxes_fund_id_fkey";
+            columns: ["fund_id"];
+            isOneToOne: false;
+            referencedRelation: "funds";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mailboxes_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       profiles: {
         Row: {
           created_at: string;
@@ -282,6 +634,38 @@ export type Database = {
         SetofOptions: {
           from: "*";
           to: "funds";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      ensure_my_mailbox: {
+        Args: never;
+        Returns: {
+          created_at: string;
+          fund_id: string | null;
+          id: string;
+          localpart: string;
+          user_id: string | null;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "mailboxes";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      get_fund_mailbox: {
+        Args: { p_fund_id: string };
+        Returns: {
+          created_at: string;
+          fund_id: string | null;
+          id: string;
+          localpart: string;
+          user_id: string | null;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "mailboxes";
           isOneToOne: true;
           isSetofReturn: false;
         };
@@ -432,9 +816,6 @@ export type CompositeTypes<
     : never;
 
 export const Constants = {
-  graphql_public: {
-    Enums: {},
-  },
   public: {
     Enums: {
       fund_role: ["viewer", "member", "admin"],

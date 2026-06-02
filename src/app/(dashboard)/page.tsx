@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
-import { FlowView } from "@/components/flow/flow-view";
-import { DEALS } from "@/lib/mock/deals";
+import { InboundView } from "@/components/flow/inbound-view";
+import { getInboundDeals } from "@/lib/inbound/deals";
 
 export const metadata: Metadata = {
   title: "Flow",
   description: "Inbound pitches, scored and routed.",
 };
 
-export default function FlowPage() {
-  return <FlowView deals={DEALS} />;
+export default async function FlowPage() {
+  const deals = await getInboundDeals();
+  return <InboundView deals={deals} />;
 }

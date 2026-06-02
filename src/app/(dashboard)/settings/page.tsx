@@ -5,6 +5,8 @@ import { PersonalSettings } from "@/components/settings/personal-settings";
 import { getCurrentUser, getMyProfile } from "@/lib/auth/queries";
 import { getActiveContext } from "@/lib/funds/context";
 import { getFundMembers, getPendingInvitations } from "@/lib/funds/queries";
+import { listApiKeys } from "@/lib/inbound/api-keys";
+import { getFundMailbox, getMyMailbox } from "@/lib/inbound/queries";
 import { getFundThesis, getPersonalThesis } from "@/lib/thesis/queries";
 
 export const metadata: Metadata = {
@@ -15,11 +17,22 @@ export const metadata: Metadata = {
 export default async function SettingsPage() {
   const { context, memberships } = await getActiveContext();
 
+  const apiKeys = await listApiKeys();
+
   if (context.kind === "personal") {
     const profile = await getMyProfile();
     if (!profile) redirect("/login");
     const thesis = await getPersonalThesis();
-    return <PersonalSettings profile={profile} memberships={memberships} thesis={thesis} />;
+    const mailbox = await getMyMailbox();
+    return (
+      <PersonalSettings
+        profile={profile}
+        memberships={memberships}
+        thesis={thesis}
+        inboundAddress={mailbox?.address ?? null}
+        apiKeys={apiKeys}
+      />
+    );
   }
 
   const user = await getCurrentUser();
@@ -28,6 +41,7 @@ export default async function SettingsPage() {
   const members = await getFundMembers(context.fund.id);
   const invitations = context.role === "admin" ? await getPendingInvitations(context.fund.id) : [];
   const thesis = await getFundThesis(context.fund.id);
+  const mailbox = await getFundMailbox(context.fund.id);
 
   return (
     <FundSettings
@@ -38,6 +52,8 @@ export default async function SettingsPage() {
       currentUserId={user.id}
       nowMs={Date.now()}
       thesis={thesis}
+      inboundAddress={mailbox?.address ?? null}
+      apiKeys={apiKeys}
     />
   );
 }

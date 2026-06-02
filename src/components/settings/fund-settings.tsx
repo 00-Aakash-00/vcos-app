@@ -23,7 +23,10 @@ import {
   revokeInvitation,
 } from "@/lib/funds/actions";
 import type { Fund, FundRole, Invitation, MemberWithProfile } from "@/lib/funds/types";
+import type { ApiKeyRow } from "@/lib/inbound/api-keys";
 import type { ThesisRecord } from "@/lib/thesis/types";
+import { ApiKeysCard } from "./api-keys-card";
+import { InboundAddressCard } from "./inbound-address-card";
 import { SettingCard } from "./setting-card";
 import { SettingsHeader } from "./settings-header";
 
@@ -41,6 +44,8 @@ interface FundSettingsProps {
   currentUserId: string;
   nowMs: number;
   thesis: ThesisRecord | null;
+  inboundAddress: string | null;
+  apiKeys: ApiKeyRow[];
 }
 
 export function FundSettings({
@@ -51,6 +56,8 @@ export function FundSettings({
   currentUserId,
   nowMs,
   thesis,
+  inboundAddress,
+  apiKeys,
 }: FundSettingsProps) {
   const isAdmin = role === "admin";
   const [tab, setTab] = useState("general");
@@ -82,7 +89,13 @@ export function FundSettings({
       <div className="px-6 py-8 md:px-8">
         <div className="max-w-2xl">
           {tab === "general" ? (
-            <GeneralSection fund={fund} isAdmin={isAdmin} memberCount={members.length} />
+            <GeneralSection
+              fund={fund}
+              isAdmin={isAdmin}
+              memberCount={members.length}
+              inboundAddress={inboundAddress}
+              apiKeys={apiKeys}
+            />
           ) : null}
           {tab === "thesis" ? (
             <ThesisEditor scope="fund" fundId={fund.id} initial={thesis} canEdit={isAdmin} />
@@ -111,10 +124,14 @@ function GeneralSection({
   fund,
   isAdmin,
   memberCount,
+  inboundAddress,
+  apiKeys,
 }: {
   fund: Fund;
   isAdmin: boolean;
   memberCount: number;
+  inboundAddress: string | null;
+  apiKeys: ApiKeyRow[];
 }) {
   const router = useRouter();
   const [name, setName] = useState(fund.name);
@@ -138,6 +155,8 @@ function GeneralSection({
 
   return (
     <div className="flex flex-col gap-6">
+      {inboundAddress ? <InboundAddressCard address={inboundAddress} scope="fund" /> : null}
+
       <form onSubmit={save}>
         <SettingCard
           title="Fund name"
@@ -174,6 +193,8 @@ function GeneralSection({
           <DetailRow label="Fund ID" value={fund.id} mono />
         </dl>
       </SettingCard>
+
+      <ApiKeysCard apiKeys={apiKeys} scope="fund" />
     </div>
   );
 }

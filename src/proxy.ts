@@ -9,11 +9,14 @@ export const config = {
   matcher: [
     /*
      * Match all request paths except for the ones starting with:
+     * - api/inbound (public Resend webhook — verifies its own Svix signature)
+     * - api/intake (public form/API intake — authenticated by API key + CORS)
+     * - api/cron (Vercel Cron — guarded by CRON_SECRET)
      * - _next/static (static files)
      * - _next/image (image optimization files)
      * - favicon.ico (favicon file)
      * - image files (svg, png, jpg, jpeg, gif, webp, ico, avif)
      */
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|avif)$).*)",
+    "/((?!api/inbound|api/intake|api/cron|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|avif)$).*)",
   ],
 };

@@ -13,7 +13,10 @@ import { TextField } from "@/components/ui/text-field";
 import { monoFont } from "@/lib/brand-styles";
 import { changePassword, switchFund, updateProfile } from "@/lib/funds/actions";
 import type { FundMembership, Profile } from "@/lib/funds/types";
+import type { ApiKeyRow } from "@/lib/inbound/api-keys";
 import type { ThesisRecord } from "@/lib/thesis/types";
+import { ApiKeysCard } from "./api-keys-card";
+import { InboundAddressCard } from "./inbound-address-card";
 import { SettingCard } from "./setting-card";
 import { SettingsHeader } from "./settings-header";
 
@@ -28,10 +31,14 @@ export function PersonalSettings({
   profile,
   memberships,
   thesis,
+  inboundAddress,
+  apiKeys,
 }: {
   profile: Profile;
   memberships: FundMembership[];
   thesis: ThesisRecord | null;
+  inboundAddress: string | null;
+  apiKeys: ApiKeyRow[];
 }) {
   const [tab, setTab] = useState("profile");
 
@@ -48,7 +55,13 @@ export function PersonalSettings({
         <div className="max-w-2xl">
           {tab === "profile" ? <ProfileSection initialName={profile.fullName} /> : null}
           {tab === "thesis" ? <ThesisEditor scope="personal" initial={thesis} canEdit /> : null}
-          {tab === "account" ? <AccountSection email={profile.email} /> : null}
+          {tab === "account" ? (
+            <AccountSection
+              email={profile.email}
+              inboundAddress={inboundAddress}
+              apiKeys={apiKeys}
+            />
+          ) : null}
           {tab === "funds" ? <YourFundsSection memberships={memberships} /> : null}
         </div>
       </div>
@@ -105,7 +118,15 @@ function ProfileSection({ initialName }: { initialName: string | null }) {
   );
 }
 
-function AccountSection({ email }: { email: string }) {
+function AccountSection({
+  email,
+  inboundAddress,
+  apiKeys,
+}: {
+  email: string;
+  inboundAddress: string | null;
+  apiKeys: ApiKeyRow[];
+}) {
   const [pw, setPw] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -132,6 +153,8 @@ function AccountSection({ email }: { email: string }) {
 
   return (
     <div className="flex flex-col gap-6">
+      {inboundAddress ? <InboundAddressCard address={inboundAddress} scope="personal" /> : null}
+
       <SettingCard title="Email" description="Your sign-in address.">
         <div
           className="flex h-11 items-center border border-black/25 border-dashed bg-black/[0.02] px-3 text-sm text-black/70"
@@ -176,6 +199,8 @@ function AccountSection({ email }: { email: string }) {
           ) : null}
         </SettingCard>
       </form>
+
+      <ApiKeysCard apiKeys={apiKeys} scope="personal" />
     </div>
   );
 }

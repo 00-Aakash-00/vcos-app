@@ -11,11 +11,26 @@ interface ModalProps {
   title: string;
   eyebrow?: string;
   figure?: string;
+  // Tailwind max-width for the panel. Defaults to a compact dialog; wider surfaces
+  // (e.g. the integration guide with code blocks) pass their own.
+  widthClassName?: string;
+  // Optional action rendered at the extreme right of the title row (e.g. a
+  // "Copy AI prompt" button on the integration guide).
+  headerAction?: ReactNode;
   children: ReactNode;
 }
 
 // Centered dialog on a near-black scrim. Sharp corners, dashed frame, no shadow.
-export function Modal({ open, onClose, title, eyebrow = "VCOS", figure, children }: ModalProps) {
+export function Modal({
+  open,
+  onClose,
+  title,
+  eyebrow = "VCOS",
+  figure,
+  widthClassName = "max-w-md",
+  headerAction,
+  children,
+}: ModalProps) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -42,7 +57,7 @@ export function Modal({ open, onClose, title, eyebrow = "VCOS", figure, children
       <div
         role="dialog"
         aria-modal="true"
-        className="relative w-full max-w-md border border-dashed border-black/25 bg-background p-6 sm:p-8"
+        className={`relative max-h-[90dvh] w-full overflow-y-auto border border-dashed border-black/25 bg-background p-6 sm:p-8 ${widthClassName}`}
       >
         <div className="mb-5 flex items-start justify-between gap-4">
           <div className="flex items-center gap-2">
@@ -70,7 +85,10 @@ export function Modal({ open, onClose, title, eyebrow = "VCOS", figure, children
             <X size={16} strokeWidth={1.5} />
           </button>
         </div>
-        <h2 className="mb-5 text-2xl font-medium tracking-tight text-black">{title}</h2>
+        <div className="mb-5 flex items-start justify-between gap-4">
+          <h2 className="text-2xl font-medium tracking-tight text-black">{title}</h2>
+          {headerAction ? <div className="shrink-0">{headerAction}</div> : null}
+        </div>
         {children}
       </div>
     </div>,
