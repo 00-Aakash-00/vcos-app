@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form-error";
 import { TextField } from "@/components/ui/text-field";
 import { login } from "@/lib/auth/actions";
-import { monoFont, serifFont } from "@/lib/brand-styles";
+import { gradientSerifAccentStyle, gradientTextClassName, monoFont } from "@/lib/brand-styles";
 
 export function LoginForm({ redirectTo }: { redirectTo: string }) {
   const [state, formAction, pending] = useActionState(login, null);
@@ -21,7 +21,10 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
         </span>
         <h2 className="text-3xl font-medium tracking-tight text-black md:text-4xl">
           Welcome{" "}
-          <span className="font-semibold italic" style={serifFont}>
+          <span
+            className={`${gradientTextClassName} font-semibold italic`}
+            style={gradientSerifAccentStyle}
+          >
             back.
           </span>
         </h2>

@@ -1,7 +1,7 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { Toaster } from "@/components/ui/toaster";
-import { monoFont, serifFont } from "@/lib/brand-styles";
+import { gradientSerifAccentStyle, gradientTextClassName, monoFont } from "@/lib/brand-styles";
 
 // Auth shell: a flat near-black brand panel (desktop) beside the off-white form
 // column. No sidebar/top-nav. Stays within the Locked Brand Reference.
@@ -20,11 +20,14 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
 
         <div className="max-w-md">
           <span className="text-[10px] uppercase tracking-[0.25em] text-white/45" style={monoFont}>
-            fig. 001 · the operating system
+            the operating system
           </span>
           <h1 className="mt-5 text-4xl font-medium leading-[1.02] tracking-tight text-white xl:text-5xl">
             The operating system for AI-first venture{" "}
-            <span className="font-semibold italic" style={serifFont}>
+            <span
+              className={`${gradientTextClassName} font-semibold italic`}
+              style={gradientSerifAccentStyle}
+            >
               capital.
             </span>
           </h1>
