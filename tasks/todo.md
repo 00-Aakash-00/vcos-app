@@ -165,3 +165,21 @@ free text. Fixed at the source AND with a render-time net, then a new data-room 
       renders every workstream as clean tables/prose (no JSON/transcript); "Add URL" added legba.app end-to-end
       (fetched -> extracted -> auto-typed Product/Tech -> READY -> incorporated into the company wiki); Wiki +
       Overview render clean.
+
+## Review - Documents tab previews + proper download filenames (2026-06-05)
+
+- [x] In-app preview for every generated document (memo / MOU / LOI / etc): new
+      `generated-doc-preview.tsx` renders the authored Markdown (the exact source the .docx
+      is built from, sanitized via the shared `<Markdown>`) in an editorial column, with the
+      same modal chrome as the data-room preview (scale+opacity enter/exit, Escape, backdrop,
+      scroll lock). New `getGeneratedDocumentPreview` action returns `content.markdown` + a
+      signed file URL (RLS-scoped read). `docgen-panel.tsx`: clickable title + an explicit
+      "Preview" (eye) button; falls back to download for formats with no Markdown.
+- [x] Fixed gibberish download names. `createSignedUrl(..., { download })` now sets a
+      human-readable filename, e.g. "Northwind Robotics - Investment Memo v2.docx" (company +
+      title + version + correct extension, filesystem-sanitized), in both the panel Download and
+      the preview Download. Verified the `download` option against the installed @supabase/storage-js.
+- [x] Verified in-browser: generated + previewed all three types (Investment Memo with sections,
+      MOU with a term-sheet table, LOI in letter format with numbered terms) - each renders clean
+      formatted prose with the right type chip and a format-aware "Download .docx". `pnpm build` +
+      `biome ci` + `tsc --noEmit` clean.

@@ -1,6 +1,14 @@
 "use client";
 
-import { CheckCircle2, Download, FileText, Loader2, Pencil, TriangleAlert } from "lucide-react";
+import {
+  CheckCircle2,
+  Download,
+  Eye,
+  FileText,
+  Loader2,
+  Pencil,
+  TriangleAlert,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -12,6 +20,7 @@ import {
 } from "@/lib/clarity/docgen/actions";
 import type { DocKind } from "@/lib/clarity/docgen/author";
 import type { GeneratedDocView } from "@/lib/clarity/docgen/queries";
+import { GeneratedDocPreview } from "./generated-doc-preview";
 
 const KINDS: { key: DocKind; label: string; hint: string }[] = [
   { key: "memo", label: "Investment Memo", hint: "A full IC memo grounded in the diligence." },
@@ -61,6 +70,7 @@ export function DocgenPanel({
   const [generating, setGenerating] = useState(false);
   const [feedbackFor, setFeedbackFor] = useState<string | null>(null);
   const [feedback, setFeedback] = useState("");
+  const [preview, setPreview] = useState<GeneratedDocView | null>(null);
 
   const anyGenerating = documents.some((d) => d.status === "generating");
   useEffect(() => {
@@ -182,7 +192,17 @@ export function DocgenPanel({
                   className="shrink-0 text-black/45"
                 />
                 <div className="min-w-0 flex-1">
-                  <span className="text-black text-sm">{d.title ?? d.kind}</span>
+                  {d.status === "ready" ? (
+                    <button
+                      type="button"
+                      onClick={() => setPreview(d)}
+                      className="block max-w-full truncate text-left text-black text-sm hover:underline"
+                    >
+                      {d.title ?? d.kind}
+                    </button>
+                  ) : (
+                    <span className="text-black text-sm">{d.title ?? d.kind}</span>
+                  )}
                   <div
                     className="text-[10px] text-black/40 uppercase tracking-[0.15em]"
                     style={monoFont}
@@ -193,6 +213,13 @@ export function DocgenPanel({
                 <StatusChip status={d.status} />
                 {d.status === "ready" ? (
                   <>
+                    <button
+                      type="button"
+                      onClick={() => setPreview(d)}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-md border border-black/25 px-2.5 font-medium text-black text-xs transition-[transform,background-color] hover:bg-black/5 active:scale-[0.98]"
+                    >
+                      <Eye size={13} strokeWidth={1.5} aria-hidden="true" /> Preview
+                    </button>
                     <button
                       type="button"
                       onClick={() => download(d.id)}
@@ -242,6 +269,8 @@ export function DocgenPanel({
           ))}
         </ul>
       )}
+
+      <GeneratedDocPreview doc={preview} open={!!preview} onClose={() => setPreview(null)} />
     </div>
   );
 }

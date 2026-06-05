@@ -13,6 +13,35 @@ const DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingm
 
 export type ActionResult<T = undefined> = { ok: true; data: T } | { ok: false; error: string };
 
+const KIND_TITLE: Record<string, string> = {
+  memo: "Investment Memo",
+  mou: "MOU",
+  loi: "Letter of Intent",
+  valuation_model: "Valuation Model",
+  other: "Document",
+};
+
+// A human-readable download filename, e.g. "Northwind Robotics - Investment Memo v2.docx",
+// so the saved file is never the opaque storage UUID. Filesystem-unsafe chars removed.
+function downloadFilename(opts: {
+  company: string | null;
+  title: string | null;
+  kind: string;
+  version: number;
+  format: string;
+}): string {
+  const ext = opts.format === "xlsx" ? "xlsx" : opts.format === "pdf" ? "pdf" : "docx";
+  const base = (opts.title ?? "").trim() || KIND_TITLE[opts.kind] || "Document";
+  const company = (opts.company ?? "").trim();
+  const name = `${company ? `${company} - ` : ""}${base} v${opts.version}`;
+  const safe = name
+    .replace(/[\\/:*?"<>|\n\r\t]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 120);
+  return `${safe || "Document"}.${ext}`;
+}
+
 async function authorize(
   companyProfileId: string,
 ): Promise<{ ok: true; userId: string } | { ok: false; error: string }> {
@@ -194,18 +223,94 @@ export async function iterateDocument(
   return { ok: true, data: undefined };
 }
 
+// RLS-scoped read of the company name for a friendly download filename (the doc row was
+// already authorized via RLS by the caller).
+async function companyNameInScope(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  companyProfileId: string | null,
+): Promise<string | null> {
+  if (!companyProfileId) return null;
+  const { data } = await supabase
+    .from("company_profiles")
+    .select("company_name")
+    .eq("id", companyProfileId)
+    .maybeSingle();
+  return data?.company_name ?? null;
+}
+
 export async function getGeneratedDocumentUrl(documentId: string): Promise<ActionResult<string>> {
   const supabase = await createClient();
   const { data: doc, error } = await supabase
     .from("generated_documents")
-    .select("storage_path")
+    .select("storage_path, title, kind, version, format, company_profile_id")
     .eq("id", documentId)
     .maybeSingle();
   if (error || !doc?.storage_path) return { ok: false, error: "Document not ready." };
+  const company = await companyNameInScope(supabase, doc.company_profile_id);
   const svc = createServiceClient();
   const { data: signed, error: sErr } = await svc.storage
     .from(BUCKET)
-    .createSignedUrl(doc.storage_path, 300);
+    .createSignedUrl(doc.storage_path, 300, {
+      download: downloadFilename({
+        company,
+        title: doc.title,
+        kind: doc.kind,
+        version: doc.version,
+        format: doc.format,
+      }),
+    });
   if (sErr || !signed) return { ok: false, error: "Could not create a link." };
   return { ok: true, data: signed.signedUrl };
+}
+
+// Everything an in-app preview needs for one generated document: the authored Markdown
+// (the exact source the .docx is rendered from, sanitized at render) plus a short-lived
+// signed URL to the rendered file (download / open original). Fetched lazily when the
+// preview opens (content is large, so it is not in the list query).
+export interface GeneratedDocPreviewData {
+  title: string | null;
+  kind: string;
+  format: "docx" | "pdf" | "xlsx";
+  markdown: string | null;
+  url: string | null;
+}
+
+export async function getGeneratedDocumentPreview(
+  documentId: string,
+): Promise<ActionResult<GeneratedDocPreviewData>> {
+  // RLS scopes this read to documents the user may see; out-of-scope rows return null.
+  const supabase = await createClient();
+  const { data: doc, error } = await supabase
+    .from("generated_documents")
+    .select("title, kind, format, version, content, storage_path, company_profile_id")
+    .eq("id", documentId)
+    .maybeSingle();
+  if (error || !doc) return { ok: false, error: "Document not found." };
+
+  const markdown = (doc.content as { markdown?: string } | null)?.markdown ?? null;
+  let url: string | null = null;
+  if (doc.storage_path) {
+    const company = await companyNameInScope(supabase, doc.company_profile_id);
+    const svc = createServiceClient();
+    const { data: signed } = await svc.storage.from(BUCKET).createSignedUrl(doc.storage_path, 300, {
+      download: downloadFilename({
+        company,
+        title: doc.title,
+        kind: doc.kind,
+        version: doc.version,
+        format: doc.format,
+      }),
+    });
+    url = signed?.signedUrl ?? null;
+  }
+  return {
+    ok: true,
+    data: {
+      title: doc.title,
+      kind: doc.kind,
+      format: (doc.format as GeneratedDocPreviewData["format"]) ?? "docx",
+      markdown: markdown?.trim() ? markdown : null,
+      url,
+    },
+  };
 }
