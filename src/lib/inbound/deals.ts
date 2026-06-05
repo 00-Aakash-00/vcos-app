@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { cleanDeep, sanitizeModelText } from "@/lib/clarity/text";
 import { getActiveContext } from "@/lib/funds/context";
 import { createClient } from "@/lib/supabase/server";
 import type { ChainHop } from "./forwarding";
@@ -120,19 +121,43 @@ function rowToDeal(row: Row, attachments: InboundAttachmentRef[] = []): InboundD
   };
 }
 
-// Hydrate the description + funding_ask from the Cell set (kept out of the columns).
+const cleanStr = (s: string | null): string | null =>
+  s == null ? s : sanitizeModelText(s) || null;
+
+// Scrub any leaked tool-call / harmony artifact from the model-authored fields before
+// they reach the Flow + Clarity UIs (the Overview panel renders these as plain text,
+// outside the Markdown choke point). Conservative: only tool-call/transcript shapes are
+// removed, real prose is untouched. cleanDeep covers nested cell values + people strings.
+function sanitizeDeal(deal: InboundDeal): InboundDeal {
+  return {
+    ...deal,
+    company: cleanStr(deal.company),
+    elevatorPitch: cleanStr(deal.elevatorPitch),
+    description: cleanStr(deal.description),
+    industry: cleanStr(deal.industry),
+    businessModel: cleanStr(deal.businessModel),
+    stage: cleanStr(deal.stage),
+    location: cleanStr(deal.location),
+    fundingAsk: cleanStr(deal.fundingAsk),
+    people: cleanDeep(deal.people),
+    cells: deal.cells ? cleanDeep(deal.cells) : deal.cells,
+  };
+}
+
+// Hydrate the description + funding_ask from the Cell set (kept out of the columns),
+// then scrub model-authored text so no agent artifact reaches the UI.
 function hydrate(deal: InboundDeal): InboundDeal {
   const c = deal.cells;
-  if (!c) return deal;
   const cellVal = (k: keyof CompanyProfileCells): string | null => {
+    if (!c) return null;
     const cell = c[k];
     return cell && cell.status !== "missing" && typeof cell.value === "string" ? cell.value : null;
   };
-  return {
+  return sanitizeDeal({
     ...deal,
     description: cellVal("company_description"),
     fundingAsk: cellVal("funding_ask"),
-  };
+  });
 }
 
 // Deals for the active scope (personal => fund_id is null; fund => the active
@@ -181,4 +206,32 @@ export const getDiligenceDeals = cache(async (): Promise<InboundDeal[]> => {
     ...d,
     attachments: d.messageId ? (byMessage.get(d.messageId) ?? []) : [],
   }));
+});
+
+// A single investment by id, with its attachments. RLS scopes visibility; used by
+// the Clarity per-investment screen (/clarity/[id]).
+export const getDiligenceDeal = cache(async (profileId: string): Promise<InboundDeal | null> => {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("company_profiles")
+    .select(SELECT)
+    .eq("id", profileId)
+    .maybeSingle();
+  if (error || !data) return null;
+  const deal = hydrate(rowToDeal(data as unknown as Row));
+  if (deal.messageId) {
+    const { data: atts } = await supabase
+      .from("inbound_attachments")
+      .select("id, message_id, filename, content_type, content_length, kind, storage_path")
+      .eq("message_id", deal.messageId);
+    deal.attachments = (atts ?? []).map((a) => ({
+      id: a.id,
+      filename: a.filename,
+      contentType: a.content_type,
+      contentLength: a.content_length,
+      kind: a.kind,
+      storagePath: a.storage_path,
+    }));
+  }
+  return deal;
 });

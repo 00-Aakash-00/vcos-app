@@ -15,17 +15,24 @@
     "ci": "biome ci ."
   },
   "dependencies": {
+    "@ai-sdk/groq": "^3.0.39",
+    "@e2b/code-interpreter": "^2.5.0",
     "@supabase/ssr": "^0.10.3",
     "@supabase/supabase-js": "^2.106.2",
+    "ai": "^6.0.196",
     "groq-sdk": "^1.2.1",
     "ipaddr.js": "^2.4.0",
     "lucide-react": "1.17.0",
     "next": "16.2.6",
+    "p-limit": "^7.3.0",
     "react": "19.2.6",
     "react-dom": "19.2.6",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
     "resend": "^6.12.2",
     "sonner": "2.0.7",
-    "vaul": "1.1.2"
+    "vaul": "1.1.2",
+    "zod": "^4.4.3"
   },
   "devDependencies": {
     "@biomejs/biome": "2.4.16",

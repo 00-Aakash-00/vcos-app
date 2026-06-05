@@ -76,6 +76,25 @@
   }
 }
 
+/* Snappy panel/content entrance (Clarity tab switches). Emil: occasional, ease-out,
+   under 300ms, transform + opacity only. */
+@keyframes clarity-fade-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .clarity-fade-in {
+    animation: clarity-fade-in 240ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+}
+
 @layer base {
   html {
     color-scheme: light;

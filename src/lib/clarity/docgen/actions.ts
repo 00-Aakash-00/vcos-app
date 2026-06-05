@@ -1,0 +1,211 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import type { Json } from "@/lib/supabase/database.types";
+import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
+import { authorDocument, type DocKind, docTitle } from "./author";
+import { renderMarkdownToDocx } from "./render";
+
+const BUCKET = "clarity-documents";
+const DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+export type ActionResult<T = undefined> = { ok: true; data: T } | { ok: false; error: string };
+
+async function authorize(
+  companyProfileId: string,
+): Promise<{ ok: true; userId: string } | { ok: false; error: string }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Please sign in." };
+  const { data: profile } = await supabase
+    .from("company_profiles")
+    .select("id, user_id, fund_id")
+    .eq("id", companyProfileId)
+    .maybeSingle();
+  if (!profile) return { ok: false, error: "Investment not found." };
+  let allowed = profile.user_id === user.id;
+  if (!allowed && profile.fund_id) {
+    const { data: m } = await supabase
+      .from("fund_members")
+      .select("role")
+      .eq("fund_id", profile.fund_id)
+      .eq("user_id", user.id)
+      .maybeSingle();
+    allowed = m?.role === "member" || m?.role === "admin";
+  }
+  if (!allowed) return { ok: false, error: "You do not have permission here." };
+  return { ok: true, userId: user.id };
+}
+
+// Build the grounding context for the author: the company plus the latest DD memo.
+async function docContext(companyProfileId: string): Promise<string> {
+  const svc = createServiceClient();
+  const { data: p } = await svc
+    .from("company_profiles")
+    .select(
+      "company_name, elevator_pitch, website, industry, business_model, stage, location, people",
+    )
+    .eq("id", companyProfileId)
+    .maybeSingle();
+  const parts = [
+    `Company: ${p?.company_name ?? "Unknown"}`,
+    `One-liner: ${p?.elevator_pitch ?? "Unknown"}`,
+    `Website: ${p?.website ?? "Unknown"}`,
+    `Industry: ${p?.industry ?? "Unknown"}`,
+    `Business model: ${p?.business_model ?? "Unknown"}`,
+    `Stage: ${p?.stage ?? "Unknown"}`,
+    `Location: ${p?.location ?? "Unknown"}`,
+  ];
+
+  const { data: run } = await svc
+    .from("dd_runs")
+    .select("report")
+    .eq("company_profile_id", companyProfileId)
+    .eq("status", "succeeded")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const rep = run?.report as {
+    recommendation?: string;
+    thesis?: string;
+    sections?: { heading: string; body: string }[];
+    risks?: { risk: string; mitigant: string }[];
+  } | null;
+  if (rep) {
+    parts.push(`\nDUE-DILIGENCE FINDINGS:`);
+    parts.push(`Recommendation: ${rep.recommendation ?? ""}`);
+    if (rep.thesis) parts.push(`Thesis: ${rep.thesis}`);
+    for (const s of rep.sections ?? []) parts.push(`## ${s.heading}\n${s.body}`);
+    if (rep.risks?.length)
+      parts.push(
+        `Risks:\n${rep.risks.map((r) => `- ${r.risk} (mitigant: ${r.mitigant})`).join("\n")}`,
+      );
+  }
+  return parts.join("\n");
+}
+
+// Author -> render -> upload -> mark ready. Best-effort; failures mark the row failed.
+async function buildDocument(opts: {
+  documentId: string;
+  kind: DocKind;
+  context: string;
+  notes: string;
+  prior?: string;
+  feedback?: string;
+}): Promise<void> {
+  const svc = createServiceClient();
+  try {
+    const markdown = await authorDocument(opts);
+    const bytes = await renderMarkdownToDocx(markdown);
+    const { data: doc } = await svc
+      .from("generated_documents")
+      .select("company_profile_id, version")
+      .eq("id", opts.documentId)
+      .maybeSingle();
+    if (!doc) return;
+    const { data: profile } = await svc
+      .from("company_profiles")
+      .select("user_id, fund_id")
+      .eq("id", doc.company_profile_id)
+      .maybeSingle();
+    const scope = profile?.fund_id ? `fund/${profile.fund_id}` : `user/${profile?.user_id}`;
+    const path = `${scope}/${doc.company_profile_id}/generated/${opts.documentId}-v${doc.version}.docx`;
+    const { error: upErr } = await svc.storage
+      .from(BUCKET)
+      .upload(path, bytes, { contentType: DOCX_TYPE, upsert: true });
+    if (upErr) throw new Error(upErr.message);
+    await svc
+      .from("generated_documents")
+      .update({ status: "ready", content: { markdown } as Json, storage_path: path })
+      .eq("id", opts.documentId);
+  } catch (e) {
+    await svc
+      .from("generated_documents")
+      .update({ status: "failed", error: e instanceof Error ? e.message : String(e) })
+      .eq("id", opts.documentId);
+  }
+}
+
+export async function generateDocument(
+  companyProfileId: string,
+  kind: DocKind,
+  notes: string,
+): Promise<ActionResult<{ id: string }>> {
+  const auth = await authorize(companyProfileId);
+  if (!auth.ok) return auth;
+  const context = await docContext(companyProfileId);
+  const svc = createServiceClient();
+  const { data: row, error } = await svc
+    .from("generated_documents")
+    .insert({
+      company_profile_id: companyProfileId,
+      kind,
+      title: docTitle(kind),
+      status: "generating",
+      created_by: auth.userId,
+    })
+    .select("id")
+    .maybeSingle();
+  if (error || !row) return { ok: false, error: error?.message ?? "Could not start generation." };
+  after(() =>
+    buildDocument({ documentId: row.id, kind, context, notes }).catch((e) =>
+      console.error("[docgen] build failed:", e),
+    ),
+  );
+  revalidatePath(`/clarity/${companyProfileId}`);
+  return { ok: true, data: { id: row.id } };
+}
+
+export async function iterateDocument(
+  companyProfileId: string,
+  documentId: string,
+  feedback: string,
+): Promise<ActionResult> {
+  const auth = await authorize(companyProfileId);
+  if (!auth.ok) return auth;
+  const svc = createServiceClient();
+  const { data: doc } = await svc
+    .from("generated_documents")
+    .select("kind, content, version")
+    .eq("id", documentId)
+    .maybeSingle();
+  if (!doc) return { ok: false, error: "Document not found." };
+  const prior = (doc.content as { markdown?: string } | null)?.markdown ?? "";
+  const context = await docContext(companyProfileId);
+  await svc
+    .from("generated_documents")
+    .update({ status: "generating", version: (doc.version ?? 1) + 1 })
+    .eq("id", documentId);
+  after(() =>
+    buildDocument({
+      documentId,
+      kind: doc.kind as DocKind,
+      context,
+      notes: "",
+      prior,
+      feedback,
+    }).catch((e) => console.error("[docgen] iterate failed:", e)),
+  );
+  revalidatePath(`/clarity/${companyProfileId}`);
+  return { ok: true, data: undefined };
+}
+
+export async function getGeneratedDocumentUrl(documentId: string): Promise<ActionResult<string>> {
+  const supabase = await createClient();
+  const { data: doc, error } = await supabase
+    .from("generated_documents")
+    .select("storage_path")
+    .eq("id", documentId)
+    .maybeSingle();
+  if (error || !doc?.storage_path) return { ok: false, error: "Document not ready." };
+  const svc = createServiceClient();
+  const { data: signed, error: sErr } = await svc.storage
+    .from(BUCKET)
+    .createSignedUrl(doc.storage_path, 300);
+  if (sErr || !signed) return { ok: false, error: "Could not create a link." };
+  return { ok: true, data: signed.signedUrl };
+}

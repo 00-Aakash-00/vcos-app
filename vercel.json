@@ -4,6 +4,10 @@
     {
       "path": "/api/cron/process-inbound",
       "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/cron/dd",
+      "schedule": "* * * * *"
     }
   ]
 }

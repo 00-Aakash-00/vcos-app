@@ -1,0 +1,327 @@
+// The deterministic orchestrator (Karpathy: keep the model on a leash; control flow
+// is code). Runs each workstream subagent with bounded concurrency, writes a
+// dd_run_steps row as live progress + audit trail, reuses already-succeeded steps
+// (so a re-kick resumes rather than restarts), then synthesizes the IC memo.
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+import pLimit from "p-limit";
+import { enrichClarityDocument, rebuildCompanyWiki } from "@/lib/clarity/documents/enrich";
+import type { Database, Json } from "@/lib/supabase/database.types";
+import { createServiceClient } from "@/lib/supabase/service";
+import { loadRunContext, type RunContext } from "./context";
+import type { Findings } from "./schemas";
+import { runWorkstream } from "./subagent";
+import { synthesizeReport, type WorkstreamResult } from "./synthesize";
+import { verifyFindings } from "./verify";
+import { WORKSTREAMS, type Workstream } from "./workstreams";
+
+// Run workstreams in parallel; the paid Groq tier (250k TPM) handles it, and the
+// AI SDK + withGroqRetry recover any 429s with backoff.
+const CONCURRENCY = 5;
+const STUCK_AFTER_MS = 10 * 60 * 1000;
+
+type Svc = SupabaseClient<Database>;
+
+function errMsg(e: unknown): string {
+  return e instanceof Error ? e.message : String(e);
+}
+
+function asFindings(value: unknown): Findings | null {
+  if (value && typeof value === "object" && Array.isArray((value as Findings).claims)) {
+    return value as Findings;
+  }
+  return null;
+}
+
+type ExistingStep = { id: string; workstream: string; status: string; findings: unknown };
+
+async function runOneWorkstream(
+  svc: Svc,
+  runId: string,
+  ws: Workstream,
+  ctx: RunContext,
+  existing: ExistingStep | undefined,
+): Promise<WorkstreamResult | null> {
+  // Resume: reuse a prior successful step rather than re-running it.
+  if (existing?.status === "succeeded") {
+    const prior = asFindings(existing.findings);
+    if (prior) return { key: ws.key, label: ws.label, findings: prior };
+  }
+
+  const startedAt = new Date().toISOString();
+  let stepId = existing?.id ?? null;
+  if (stepId) {
+    await svc
+      .from("dd_run_steps")
+      .update({ status: "running", title: ws.label, started_at: startedAt, error: null })
+      .eq("id", stepId);
+  } else {
+    const { data } = await svc
+      .from("dd_run_steps")
+      .insert({
+        run_id: runId,
+        workstream: ws.key,
+        title: ws.label,
+        status: "running",
+        started_at: startedAt,
+      })
+      .select("id")
+      .maybeSingle();
+    stepId = data?.id ?? null;
+  }
+
+  try {
+    const { findings, analysis, tokens, toolLog } = await runWorkstream({
+      workstream: ws,
+      companyContext: ctx.companyContext,
+      docs: ctx.docs,
+    });
+    if (stepId) {
+      await svc
+        .from("dd_run_steps")
+        .update({
+          status: "succeeded",
+          summary: findings.summary,
+          findings: findings as unknown as Json,
+          analysis,
+          tool_log: toolLog as unknown as Json,
+          tokens,
+          finished_at: new Date().toISOString(),
+        })
+        .eq("id", stepId);
+    }
+    return { key: ws.key, label: ws.label, findings };
+  } catch (e) {
+    console.error(`[dd] workstream ${ws.key} failed:`, e);
+    if (stepId) {
+      await svc
+        .from("dd_run_steps")
+        .update({ status: "failed", error: errMsg(e), finished_at: new Date().toISOString() })
+        .eq("id", stepId);
+    }
+    return null;
+  }
+}
+
+// Process one DD run end to end. Idempotent + resumable: safe for the cron to
+// re-invoke a stuck run.
+export async function runDueDiligence(runId: string): Promise<void> {
+  const svc = createServiceClient();
+
+  const { data: run } = await svc
+    .from("dd_runs")
+    .select("id, status")
+    .eq("id", runId)
+    .maybeSingle();
+  if (!run) return;
+  if (run.status === "succeeded" || run.status === "canceled") return;
+
+  const ctx = await loadRunContext(runId);
+  if (!ctx) {
+    await svc
+      .from("dd_runs")
+      .update({
+        status: "failed",
+        error: "Investment not found.",
+        finished_at: new Date().toISOString(),
+      })
+      .eq("id", runId);
+    return;
+  }
+
+  await svc
+    .from("dd_runs")
+    .update({ status: "running", started_at: new Date().toISOString() })
+    .eq("id", runId);
+
+  const { data: existingSteps } = await svc
+    .from("dd_run_steps")
+    .select("id, workstream, status, findings")
+    .eq("run_id", runId);
+  const byWorkstream = new Map<string, ExistingStep>(
+    (existingSteps ?? []).map((s) => [s.workstream, s as ExistingStep]),
+  );
+
+  const limit = pLimit(CONCURRENCY);
+  const results = await Promise.all(
+    WORKSTREAMS.map((ws) =>
+      limit(() => runOneWorkstream(svc, runId, ws, ctx, byWorkstream.get(ws.key))),
+    ),
+  );
+
+  const ok = results.filter((r): r is WorkstreamResult => r !== null);
+  if (ok.length === 0) {
+    await svc
+      .from("dd_runs")
+      .update({
+        status: "failed",
+        error: "All workstreams failed.",
+        finished_at: new Date().toISOString(),
+      })
+      .eq("id", runId);
+    return;
+  }
+
+  try {
+    const report = await synthesizeReport({
+      companyContext: ctx.companyContext,
+      stage: ctx.stage,
+      results: ok,
+    });
+    // Adversarial verification pass (independent skeptic). Best-effort: a failure
+    // here must not lose the memo.
+    const verification = await verifyFindings({
+      companyContext: ctx.companyContext,
+      results: ok,
+    }).catch(() => null);
+    const stored = verification ? { ...report, verification } : report;
+    await svc
+      .from("dd_runs")
+      .update({
+        status: "succeeded",
+        report: stored as unknown as Json,
+        finished_at: new Date().toISOString(),
+      })
+      .eq("id", runId);
+  } catch (e) {
+    await svc
+      .from("dd_runs")
+      .update({
+        status: "failed",
+        error: `Synthesis failed: ${errMsg(e)}`,
+        finished_at: new Date().toISOString(),
+      })
+      .eq("id", runId);
+  }
+}
+
+// Cron safety-net: pick up queued runs + runs stuck in 'running', and process them.
+export async function processPendingRuns(maxRuns = 3): Promise<{ processed: string[] }> {
+  const svc = createServiceClient();
+  const stuckBefore = new Date(Date.now() - STUCK_AFTER_MS).toISOString();
+
+  const { data: queued } = await svc
+    .from("dd_runs")
+    .select("id")
+    .eq("status", "queued")
+    .limit(maxRuns);
+  const { data: stuck } = await svc
+    .from("dd_runs")
+    .select("id")
+    .eq("status", "running")
+    .lt("started_at", stuckBefore)
+    .limit(maxRuns);
+
+  const ids = [...new Set([...(queued ?? []), ...(stuck ?? [])].map((r) => r.id))].slice(
+    0,
+    maxRuns,
+  );
+  for (const id of ids) {
+    await runDueDiligence(id).catch((e) => console.error("[cron/dd] run failed", id, e));
+  }
+  return { processed: ids };
+}
+
+// Cron safety-net for AI document understanding. The upload/parse path schedules
+// enrichment + wiki rebuilds in after() tasks, but those can be dropped (a killed
+// serverless invocation, a transient model outage, the bulk-upload rebuild race).
+// This sweep re-kicks any document still needing enrichment and recompiles any wiki
+// that has fallen behind its data room, so both converge within a cron tick.
+const STUCK_DOC_MS = 5 * 60 * 1000;
+const WIKI_RECENT_MS = 30 * 60 * 1000;
+
+export async function processPendingDocs(
+  maxDocs = 5,
+): Promise<{ enriched: string[]; rebuilt: string[] }> {
+  const svc = createServiceClient();
+  const staleBefore = new Date(Date.now() - STUCK_DOC_MS).toISOString();
+
+  // 1. Documents parsed but not yet enriched: fresh 'pending' (any age), plus
+  //    'failed'/'running' that have sat untouched past the stuck window (a retry that
+  //    self-heals a transient outage, spaced out so a bad doc can't hot-loop).
+  const { data: pending } = await svc
+    .from("clarity_documents")
+    .select("id")
+    .eq("parse_status", "parsed")
+    .eq("analysis_status", "pending")
+    .limit(maxDocs);
+  const { data: retry } = await svc
+    .from("clarity_documents")
+    .select("id")
+    .eq("parse_status", "parsed")
+    .in("analysis_status", ["failed", "running"])
+    .lt("updated_at", staleBefore)
+    .limit(maxDocs);
+
+  const docIds = [...new Set([...(pending ?? []), ...(retry ?? [])].map((d) => d.id))].slice(
+    0,
+    maxDocs,
+  );
+  for (const id of docIds) {
+    await enrichClarityDocument(id).catch((e) => console.error("[cron/docs] enrich failed", id, e));
+  }
+
+  const rebuilt = await sweepStaleWikis(svc, maxDocs);
+  return { enriched: docIds, rebuilt };
+}
+
+// Recompile wikis that have fallen behind: a settled data room (nothing mid-analysis)
+// whose newest enriched document is newer than the wiki, or whose wiki is stuck in
+// 'building'/'failed'. Bounded to profiles with recent enrichment activity so the
+// sweep stays cheap. Converges: a rebuild stamps the wiki newer than its docs.
+async function sweepStaleWikis(svc: Svc, maxProfiles: number): Promise<string[]> {
+  const recentBefore = new Date(Date.now() - WIKI_RECENT_MS).toISOString();
+  const { data: recent } = await svc
+    .from("clarity_documents")
+    .select("company_profile_id")
+    .eq("analysis_status", "done")
+    .gt("updated_at", recentBefore)
+    .order("updated_at", { ascending: false })
+    .limit(200);
+  const profileIds = [...new Set((recent ?? []).map((r) => r.company_profile_id))].slice(
+    0,
+    maxProfiles,
+  );
+
+  const rebuilt: string[] = [];
+  for (const pid of profileIds) {
+    // A straggler still being analyzed will trigger its own rebuild; skip for now.
+    const { count: inflight } = await svc
+      .from("clarity_documents")
+      .select("id", { count: "exact", head: true })
+      .eq("company_profile_id", pid)
+      .in("analysis_status", ["pending", "running"]);
+    if (inflight) continue;
+
+    const { data: newest } = await svc
+      .from("clarity_documents")
+      .select("updated_at")
+      .eq("company_profile_id", pid)
+      .eq("analysis_status", "done")
+      .order("updated_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const { data: wiki } = await svc
+      .from("clarity_company_wiki")
+      .select("status, updated_at")
+      .eq("company_profile_id", pid)
+      .maybeSingle();
+
+    // A non-ready wiki is only rebuilt once it has been stuck past the window (a fresh
+    // in-flight rebuild is left alone); a ready wiki is rebuilt when a doc is newer.
+    const wikiAgeMs = wiki
+      ? Date.now() - new Date(wiki.updated_at).getTime()
+      : Number.POSITIVE_INFINITY;
+    const stale =
+      !wiki ||
+      (wiki.status !== "ready" && wikiAgeMs > STUCK_DOC_MS) ||
+      (wiki.status === "ready" && newest != null && wiki.updated_at < newest.updated_at);
+    if (stale) {
+      await rebuildCompanyWiki(pid).catch((e) =>
+        console.error("[cron/docs] wiki rebuild failed", pid, e),
+      );
+      rebuilt.push(pid);
+    }
+  }
+  return rebuilt;
+}

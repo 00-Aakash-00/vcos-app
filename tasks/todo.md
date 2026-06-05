@@ -42,3 +42,126 @@ Supabase email/password auth + organizations ("funds"): users belong to many fun
 
 ### Follow-ups (not built)
 - Scope product data (Flow deals) to the active fund; transfer-ownership flow; resend/expiry-cleanup for invitations; avatar uploads.
+
+## Plan — Clarity, the Due-Diligence Assistant (2026-06-04, in progress)
+
+Full plan: `~/.claude/plans/ultrathink-time-to-implement-wild-abelson.md`. Turn Clarity into a real DD
+workspace: dedicated `/clarity/[id]` screen, data-room upload, a swarm of specialist subagents (Vercel
+AI SDK v6 on Groq `gpt-oss-120b`, Exa/Tavily/E2B tools, cited findings) producing an IC memo, E2B
+valuation methods, and document generation. Missing-input prompting: surface all gaps at once.
+
+### Phase 0 — Foundations
+- [x] `E2B_API_KEY` → `.env.local` + `.env.example`.
+- [x] `pnpm add ai@^6 @ai-sdk/groq@^3 zod@^4 @e2b/code-interpreter@^2 p-limit` (got ai 6.0.196, groq 3.0.39, e2b 2.5.0, zod 4.4.3, p-limit 7.3.0).
+- [x] `npx skills add` docx + pdf + xlsx (dev reference for E2B renderer conventions).
+- [x] `src/lib/ai/sdk.ts` (Groq provider, `ddModel`, `groqOptions`); confirmed `ai` v6 exports (`ToolLoopAgent`/`Output`/`InvalidToolInputError`).
+- [x] Smoke test passed: E2B direct + AI SDK `run_python` tool loop (NPV calc correct).
+
+### Phase 1 — Vertical slice (COMPLETE, browser-validated)
+- [x] Migration (Supabase CLI): `private.company_profile_in_scope` + `dd_run_in_scope`; `clarity_documents` + `clarity-documents` bucket; `dd_runs`; `dd_run_steps`; `valuations`; RLS. Types regenerated.
+- [x] Agent tools: extended `search.ts` (Exa `/contents` + `findSimilar`); `web_search`/`get_page_contents`/`find_competitors`/`read_document`/`run_python` — live-tested.
+- [x] DD engine: 4-workstream swarm (market/team/traction-financials/competitive) + deterministic orchestrator (p-limit, resumable steps) + background job (`startDdRun` after() + `/api/cron/dd`) + 2-step analyze/structure synthesis → `dd_runs.report`. Reliable on the Northwind test (4/4 workstreams, ~30k-token analyses, cited memo).
+- [x] Valuation: ALL 10 Venture Deals methods in E2B + 21/21 worked-example assertions (`scripts/valuation-worked-examples.mts`) + action + query.
+- [x] Document upload action + background LlamaParse to markdown + signed-URL view + delete.
+- [x] `/clarity/[id]` screen (Overview / Data room / Diligence live-progress + IC memo + missing-inputs / Valuation) + list now navigates instead of opening the drawer.
+- [x] Browser-validated (claude-in-chrome, `me@aakashharish.com`): row→screen, DD report displays, live Berkus valuation = $1,900,000, data room shows the deck. `pnpm build` + `pnpm check` clean, 0 visible em dashes.
+
+### Review — Clarity Phase 1 (2026-06-04)
+Delivered the vertical slice end to end on the Vercel AI SDK (`ai@6` + `@ai-sdk/groq`, `openai/gpt-oss-120b`),
+E2B sandboxes, and Exa/Tavily. Hardest problem: gpt-oss high reasoning_effort breaks constrained generation
+on Groq (see `lessons.md`) — solved with low-effort tool/JSON steps + a high→low effort-fallback free-text
+analysis (`generateDeepText`) + broad retry + graceful degradation. Remaining: Phase 2 UI polish (emil motion,
+mobile), Phase 3 full 10-workstream swarm + verification pass + all valuation UI, Phase 4 document generation
+(memo/MOU/LOI/xlsx via E2B), Phase 5 hardening.
+
+### Phase 2 — UI/UX refinement (COMPLETE, browser-validated)
+- [x] Detailed, well-formatted report: react-markdown renderer + MemoDocument (recommendation, thesis, exec summary, per-workstream deep analysis with cited claims, red flags, risks, missing inputs). Stores full per-workstream analysis (dd_run_steps.analysis migration).
+- [x] No JSON anywhere in the UI: valuation inputs are friendly labeled fields ($/%/x/score), results are plain labeled numbers (toTemplateInputs assembles template shapes internally).
+- [x] CSS-only emil motion (clarity-fade-in tab entrance, active:scale, transition-colors), full mobile pass (validated at 414px).
+
+### Phase 3 — Full swarm + verification (COMPLETE, browser-validated)
+- [x] 10-workstream swarm: market, team, product, business_model, traction, financials, competitive, legal, customers, risk. Run completes in ~3.3 min (low-effort mechanical gather + high-effort analysis).
+- [x] Adversarial verification pass (verify.ts): an independent skeptic flags unsupported claims, cross-workstream contradictions, and over-confidence; rendered in the memo. Validated: found 11 unsupported claims, 6 contradictions, confidence=low on Northwind.
+- [x] All 10 valuation methods + stage-aware friendly UI (Phase 2).
+
+### Phase 4 — Document generation (COMPLETE, browser-validated)
+- [x] generated_documents migration; author (high-effort Markdown, VC vocabulary, per-doc structure) -> render (E2B python-docx -> real .docx) -> upload -> signed-URL download. Memo/MOU/LOI. Structure-preserving iteration (Request changes). Validated: generated a 13.6k-char memo .docx, downloadable.
+
+### Phase 5 — Hardening + validation (COMPLETE)
+- [x] Reasoning effort tuned per the data: HIGH on every analysis/memo/verification step (depth), LOW on the two mechanical steps (tool-routing, JSON-formatting) where high effort only breaks gpt-oss tool-calling. generateDeepText retries empties/glitches at high; withGroqRetry (capped backoff) + graceful degradation so nothing hard-fails.
+- [x] Valuation eval 21/21 (scripts/valuation-worked-examples.mts). `pnpm build` + `pnpm check` clean; no em dashes in visible copy.
+
+### Known limitation
+- gpt-oss tool-calling on Groq glitches intermittently; ~2-3 of 10 workstreams may degrade their web-research gather to documents-only (the analysis still runs and the verification flags gaps). Hardening lever for later: tool-call repair, or a more tool-reliable Groq model for the mechanical gather only.
+
+## Review - Multi-format ingestion + agent spreadsheet tools (2026-06-05)
+
+Expanded the data room to ingest every relevant format with a format-appropriate strategy, and gave
+the DD subagents a precise spreadsheet-reading tool.
+
+- [x] Migration `20260605120000_clarity_doc_types.sql`: `doc_type text` (nullable, no CHECK - enum lives in TS) + `structured jsonb`. Applied via Supabase CLI; types regenerated.
+- [x] `doc-types.ts` single source of truth: `detectStrategy` (text/tabular/rich/rejected), `detectDocType` (filename heuristic), `DOC_TYPE_LABELS/GUIDANCE/INSTRUCTIONS`. Auto-detect + UI override (no LLM call in the ingest hot path).
+- [x] Robust spreadsheet extractor `tabular.ts` (E2B): openpyxl `data_only` + formula-text fallback, merged-cell fill, number-format aware (% -> "58.3%", dates -> ISO), every sheet incl. hidden, empty sheets skipped, no sci-notation, engine cascade (xlsx->xls->csv) for mislabeled files, row/col/size caps. CSV/TSV -> pandas with sniff + encoding fallback.
+- [x] Per-type LlamaParse instruction (cap table / financials / legal / general) via an optional param on the shared `startParseJob` (inbound deck caller unchanged).
+- [x] Agents get the tools: `read_table(documentId, sheet?)` surfaces exact per-sheet cells (`structured` plumbed into `DocEntry` + loaded in `context.ts`); per-type `DOC_TYPE_GUIDANCE` injected into read_document/read_table results + the company briefing; subagent METHOD points at read_table + run_python for spreadsheets.
+- [x] UI: `accept` attr, friendly doc-type chip + override dropdown (`setClarityDocumentType`), updated help text.
+- [x] Verified: `scripts/clarity-ingestion-eval.mts` 47/47 (routing, typing, exact CSV/XLSX cells, large-file caps, a messy real-world xlsx with merged banner + percent/date + formula fallback + hidden/empty sheets, and read_table). `pnpm build` + `pnpm check` clean; zero em dashes. Browser-validated end to end: uploaded a messy multi-sheet Cap Table.xlsx through the real pipeline -> CAP TABLE chip -> READY; stored structured cells exact (58.3%, ISO date, formula fallback, hidden sheet).
+
+Note: the `PARSE FAILED` seen mid-build was a test-harness artifact (a synthetic in-page File via `atob` flipped one byte). The production path is byte-clean (storage round-trip + on-disk parse verified); byte-clean browser uploads use a `public/` file fetched in-page.
+
+## Review - In-app document preview modals (2026-06-05)
+
+Replaced "open the raw file in a new tab" with polished, on-brand in-app preview modals, one renderer
+per data type. frontend-design + emil-kowalski guidance.
+
+- [x] `getClarityDocumentPreview(id, source)` action (documents/actions.ts): lazy-fetches markdown / structured / signed URL when the modal opens (list query stays lean); omits markdown for spreadsheets.
+- [x] `sheet-table.tsx`: spreadsheet renderer - sheet tab bar (multi-sheet, hidden marked), distinct-value header detection (banner -> caption), sticky mono header, right-aligned tabular-nums numerics, horizontal scroll, truncation note, ISO-date display cleanup.
+- [x] `document-preview.tsx`: centered modal modeled on document-viewer.tsx; emil enter/exit (scale 0.96 + opacity, cubic-bezier(0.23,1,0.32,1), animated exit via retained state + EXIT_MS unmount, pointer-events-none on exit, reduced-motion = opacity only); Escape + backdrop close; scroll lock; auto-height capped at 88dvh; header (filename + doc-type chip + Open original + close). Routes: structured -> SheetTable; PDF -> iframe; web image -> img (renders from URL even mid-parse); markdown -> Markdown; else fallback.
+- [x] data-room-panel.tsx: filename click opens the preview (dropped view()/window.open + unused URL imports).
+- [x] Verified in-browser (claude-in-chrome): spreadsheet (xlsx 3 sheets incl. hidden, percents, ISO date, formula fallback, Total row), CSV, markdown (notes.md), PDF (deck, inline iframe), PNG image (rendered while still OCR-parsing), and mobile at ~500px (near-fullscreen, compact header, horizontal table scroll). `pnpm build` + `pnpm check` clean; ingestion eval 47/47; zero em dashes.
+
+## Review - AI document understanding + per-company wiki (2026-06-05)
+
+Karpathy "LLM Wiki" applied to diligence: an AI categorizes each document at ingest (no more filename
+guess / user prompt) and writes a summary + metadata; those compound into ONE maintained markdown wiki
+per company that the DD agents read instead of re-deriving from raw docs each run.
+
+- [x] Migration `20260605130000_clarity_wiki_and_doc_analysis.sql`: `clarity_documents` += `summary`, `analysis` jsonb, `doc_type_source` (heuristic|ai|user), `analysis_status` (pending|running|done|failed) + index; new `clarity_company_wiki` (PK = company_profile_id, markdown/summary/status, RLS via company_profile_in_scope, service-role writes). Pushed; types regenerated; mirrored to docs/migrations.
+- [x] `documents/enrich.ts`: `enrichClarityDocument` (one low-effort `generateObject` over the markdown head -> type/summary/key_points/entities/period; summary+analysis written unconditionally; `doc_type` refined via the atomic `.neq('doc_type_source','user')` guard; graceful `failed` on exhaustion; never throws) + `rebuildCompanyWiki` (deterministic categorized index + one high-effort `generateDeepText` -> 5-section wiki: Overview / Data room / What we know / Open questions / Flags, source-attributed; upsert with no-flicker status; keeps the prior wiki on empty).
+- [x] `documents/actions.ts`: `doc_type_source:'heuristic'` on insert; enrichment scheduled in its OWN `after()` from the text path + both parse-success branches (decoupled from the up-to-180s LlamaParse poll); `setClarityDocumentType` pins `doc_type_source:'user'` + rebuilds; `deleteClarityDocument` rebuilds.
+- [x] Cron backstop `processPendingDocs` (orchestrate.ts) wired into `/api/cron/dd` via `Promise.all`: re-kicks pending/stuck/failed enrichment + a stale-wiki sweep (`wiki.updated_at < newest enriched doc`) that guarantees convergence. No new vercel.json cron.
+- [x] Smarter agents: `context.ts` prepends the wiki as a "COMPANY KNOWLEDGE BASE" block to `companyContext` (keeps the doc-id index + per-type guidance); `DocEntry`/`read_document` carry the per-doc summary; `queries.ts` surfaces `summary`/`analysisStatus`.
+- [x] UI: data-room rows show the AI summary + an "Analyzing" state + the AI-set type chip (override persists); new `company-wiki-panel.tsx` renders `wiki.markdown` via the brand `<Markdown>` with a "Compiled from N documents · updated <time>" caption + building/empty states; new "Wiki" tab (after Overview) in `investment-view.tsx`; `getCompanyWiki` loaded in `page.tsx`.
+- [x] Verified: `pnpm build` + `pnpm check` clean; `clarity-wiki-eval.mts` 23/23 (content-over-filename classification, user-pin not reclassified, 5 wiki sections + source attribution + grounded figures, `companyContext` carries the wiki, empty-content no-op). Cron route: authorized returns {processed,enriched,rebuilt} + self-healed a stale wiki, unauthorized 401. Browser (desktop 1482px + mobile 390px, no overflow, no console errors): Wiki tab (table render, cross-doc contradiction flags), Data room summaries + chips, override OTHER->TEAM persists, LIVE upload (parsed -> enriched -> FINANCIALS chip + summary), delete -> row gone + wiki rebuild. Zero em dashes in visible copy.
+- [x] Thorough manual browser pass (fresh "Zephyr Dynamics" deal, then cleaned up): cold-start empty wiki state; LIVE xlsx upload (E2B -> CAP TABLE + summary); LIVE pdf upload (caught PARSING -> LlamaParse -> LEGAL + "$500k/$12M" summary); first-build "Compiling the company wiki" state; 3-doc wiki with brand DATA-ROOM table + cross-doc OVERVIEW synthesis; preview modal regression (spreadsheet table, 45% percent format, merged banner -> caption, Escape exit); override customers->financials re-categorized the wiki live.
+- [x] **Fix found via manual testing - wiki auto-refresh.** No-flicker rebuilds left `status='ready'`, so SUBSEQUENT rebuilds were invisible until a manual reload. Now: `rebuildCompanyWiki` + enrichment start + the override/delete actions mark `status='building'` (writing only status, markdown preserved); `company-wiki-panel` renders the live wiki with an "updating" caption and polls while `building` OR `docsWorking` (new prop from `investment-view`); cron sweep got an age guard so a fresh build is not re-triggered. Re-verified live: a 3rd upload took the Wiki tab "updating" -> "updated just now" with the new doc, no reload. `pnpm build`/`pnpm check` clean, eval still 23/23.
+
+## Review - tool-call leak scrub + data-room URL ingestion (2026-06-05)
+
+The DD memo leaked raw agent artifacts into the rendered report (a "Team & Founders" section
+showed `[read_document] -> {...}` / `[web_search] -> [...]` and a bare `{"tool":"web_search",...}`).
+Root cause: `dd/subagent.ts` fell back to the INTERNAL evidence digest as the displayed analysis when
+`generateDeepText` returned empty, and gpt-oss intermittently leaks a harmony commentary tool-call as
+free text. Fixed at the source AND with a render-time net, then a new data-room URL-ingestion feature.
+
+- [x] `clarity/text.ts`: new `sanitizeModelText()` - markdown-aware (protects ``` fences + inline `code`),
+      tool-name-anchored transcript stripping (so brand `[LTV] -> [CAC]` arrows survive), balanced + multi-line
+      + truncated-to-EOF tool-call JSON removal, name-only `{"name":"web_search"}` + harmony `<|...|>` /
+      `to=functions.X` scrubbing; one-pass so no orphaned `[tool] ->` prefix. `cleanDeep` now composes it.
+- [x] `dd/subagent.ts`: empty-analysis fallback uses the analyst's field notes / a plain placeholder, NEVER
+      the raw digest. `maxRetries:0` on every `generate*` wrapped by `withGroqRetry` (subagent/synthesize/
+      verify/enrich + `generateDeepText`) so the outer loop is the single retry layer (no 3x*8 amplification).
+- [x] Render-time net: `markdown.tsx` sanitizes children (single choke point for all `<Markdown>`);
+      `memo-document.tsx` `cleanDeep`s the whole report+steps; `inbound/deals.ts` scrubs model-authored deal
+      fields (elevator pitch, cells, people) so the Overview panel is covered too.
+- [x] `documents/actions.ts` `addClarityDocumentFromUrl` + `data-room-panel.tsx` "Add URL": SSRF-safe
+      (`assertSafeUrl`/`safeFetch`), magic-byte sniff routes extensionless binaries (PDF/Office) to the file
+      parser, web pages extracted via `getPageContents` (no new dep); stored `source:'upload'`, runs the same
+      parse + enrich + wiki pipeline. No DB migration (reuses allowed `source`).
+- [x] Adversarial verification: 8-reviewer + independent-verify + synthesis Opus workflow surfaced 11 real
+      findings (sanitizer edge cases, retry stacking, URL routing) - all fixed and re-checked with a 22-case
+      sanitizer unit suite. `pnpm build` + `pnpm check` + `tsc --noEmit` clean (0 errors/0 warnings).
+- [x] Verified in-browser (claude-in-chrome, production `next start`): the same Northwind memo that leaked now
+      renders every workstream as clean tables/prose (no JSON/transcript); "Add URL" added legba.app end-to-end
+      (fetched -> extracted -> auto-typed Product/Tech -> READY -> incorporated into the company wiki); Wiki +
+      Overview render clean.

@@ -1,9 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { InboundCards } from "@/components/flow/inbound-cards";
-import { InboundDrawer } from "@/components/flow/inbound-drawer";
 import { InboundTable } from "@/components/flow/inbound-table";
 import { monoFont } from "@/lib/brand-styles";
 import type { InboundDeal } from "@/lib/inbound/deals";
@@ -33,21 +32,13 @@ function EmptyState() {
   );
 }
 
-// Diligence is the same list -> drawer interaction as Flow, reusing the inbound
-// table/cards/drawer. The drawer here carries attachments (View/Download) and the
-// edit affordance.
+// Clicking a diligence item opens its dedicated investment screen (/clarity/[id]),
+// the DD workspace, rather than the old inline drawer.
 export function DiligenceList({ deals }: { deals: InboundDeal[] }) {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [open, setOpen] = useState(false);
-
+  const router = useRouter();
   if (deals.length === 0) return <EmptyState />;
 
-  const selectedDeal = deals.find((deal) => deal.id === selectedId) ?? null;
-
-  const select = (deal: InboundDeal) => {
-    setSelectedId(deal.id);
-    setOpen(true);
-  };
+  const select = (deal: InboundDeal) => router.push(`/clarity/${deal.id}`);
 
   return (
     <div className="px-4 py-6 md:px-6">
@@ -61,15 +52,13 @@ export function DiligenceList({ deals }: { deals: InboundDeal[] }) {
         </span>
       </div>
 
-      {/* Dense table on wide screens, card list otherwise. Mirrors Flow. */}
+      {/* Dense table on wide screens, card list otherwise. Click navigates to the screen. */}
       <div className="hidden xl:block">
-        <InboundTable deals={deals} selectedId={open ? selectedId : null} onSelect={select} />
+        <InboundTable deals={deals} selectedId={null} onSelect={select} />
       </div>
       <div className="xl:hidden">
-        <InboundCards deals={deals} selectedId={open ? selectedId : null} onSelect={select} />
+        <InboundCards deals={deals} selectedId={null} onSelect={select} />
       </div>
-
-      <InboundDrawer deal={selectedDeal} open={open} onOpenChange={setOpen} />
     </div>
   );
 }

@@ -6,6 +6,31 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "14.5";
   };
+  graphql_public: {
+    Tables: {
+      [_ in never]: never;
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json;
+          operationName?: string;
+          query?: string;
+          variables?: Json;
+        };
+        Returns: Json;
+      };
+    };
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
   public: {
     Tables: {
       api_keys: {
@@ -63,6 +88,125 @@ export type Database = {
           {
             foreignKeyName: "api_keys_user_id_fkey";
             columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      clarity_company_wiki: {
+        Row: {
+          company_profile_id: string;
+          created_at: string;
+          markdown: string | null;
+          status: string;
+          summary: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          company_profile_id: string;
+          created_at?: string;
+          markdown?: string | null;
+          status?: string;
+          summary?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          company_profile_id?: string;
+          created_at?: string;
+          markdown?: string | null;
+          status?: string;
+          summary?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "clarity_company_wiki_company_profile_id_fkey";
+            columns: ["company_profile_id"];
+            isOneToOne: true;
+            referencedRelation: "company_profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      clarity_documents: {
+        Row: {
+          analysis: Json | null;
+          analysis_status: string;
+          company_profile_id: string;
+          content_length: number | null;
+          content_type: string | null;
+          created_at: string;
+          created_by: string | null;
+          doc_type: string | null;
+          doc_type_source: string;
+          error: string | null;
+          filename: string | null;
+          id: string;
+          kind: string;
+          markdown: string | null;
+          parse_status: string;
+          source: string;
+          storage_path: string | null;
+          structured: Json | null;
+          summary: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          analysis?: Json | null;
+          analysis_status?: string;
+          company_profile_id: string;
+          content_length?: number | null;
+          content_type?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          doc_type?: string | null;
+          doc_type_source?: string;
+          error?: string | null;
+          filename?: string | null;
+          id?: string;
+          kind?: string;
+          markdown?: string | null;
+          parse_status?: string;
+          source?: string;
+          storage_path?: string | null;
+          structured?: Json | null;
+          summary?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          analysis?: Json | null;
+          analysis_status?: string;
+          company_profile_id?: string;
+          content_length?: number | null;
+          content_type?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          doc_type?: string | null;
+          doc_type_source?: string;
+          error?: string | null;
+          filename?: string | null;
+          id?: string;
+          kind?: string;
+          markdown?: string | null;
+          parse_status?: string;
+          source?: string;
+          storage_path?: string | null;
+          structured?: Json | null;
+          summary?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "clarity_documents_company_profile_id_fkey";
+            columns: ["company_profile_id"];
+            isOneToOne: false;
+            referencedRelation: "company_profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "clarity_documents_created_by_fkey";
+            columns: ["created_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
@@ -154,6 +298,131 @@ export type Database = {
           {
             foreignKeyName: "company_profiles_user_id_fkey";
             columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      dd_run_steps: {
+        Row: {
+          analysis: string | null;
+          created_at: string;
+          error: string | null;
+          findings: Json;
+          finished_at: string | null;
+          id: string;
+          run_id: string;
+          started_at: string | null;
+          status: string;
+          summary: string | null;
+          title: string | null;
+          tokens: number | null;
+          tool_log: Json;
+          updated_at: string;
+          workstream: string;
+        };
+        Insert: {
+          analysis?: string | null;
+          created_at?: string;
+          error?: string | null;
+          findings?: Json;
+          finished_at?: string | null;
+          id?: string;
+          run_id: string;
+          started_at?: string | null;
+          status?: string;
+          summary?: string | null;
+          title?: string | null;
+          tokens?: number | null;
+          tool_log?: Json;
+          updated_at?: string;
+          workstream: string;
+        };
+        Update: {
+          analysis?: string | null;
+          created_at?: string;
+          error?: string | null;
+          findings?: Json;
+          finished_at?: string | null;
+          id?: string;
+          run_id?: string;
+          started_at?: string | null;
+          status?: string;
+          summary?: string | null;
+          title?: string | null;
+          tokens?: number | null;
+          tool_log?: Json;
+          updated_at?: string;
+          workstream?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "dd_run_steps_run_id_fkey";
+            columns: ["run_id"];
+            isOneToOne: false;
+            referencedRelation: "dd_runs";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      dd_runs: {
+        Row: {
+          company_profile_id: string;
+          config: Json;
+          created_at: string;
+          created_by: string | null;
+          error: string | null;
+          finished_at: string | null;
+          id: string;
+          model: string | null;
+          report: Json | null;
+          stage: string | null;
+          started_at: string | null;
+          status: string;
+          updated_at: string;
+        };
+        Insert: {
+          company_profile_id: string;
+          config?: Json;
+          created_at?: string;
+          created_by?: string | null;
+          error?: string | null;
+          finished_at?: string | null;
+          id?: string;
+          model?: string | null;
+          report?: Json | null;
+          stage?: string | null;
+          started_at?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          company_profile_id?: string;
+          config?: Json;
+          created_at?: string;
+          created_by?: string | null;
+          error?: string | null;
+          finished_at?: string | null;
+          id?: string;
+          model?: string | null;
+          report?: Json | null;
+          stage?: string | null;
+          started_at?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "dd_runs_company_profile_id_fkey";
+            columns: ["company_profile_id"];
+            isOneToOne: false;
+            referencedRelation: "company_profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "dd_runs_created_by_fkey";
+            columns: ["created_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
@@ -285,6 +554,69 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "funds_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      generated_documents: {
+        Row: {
+          company_profile_id: string;
+          content: Json;
+          created_at: string;
+          created_by: string | null;
+          error: string | null;
+          format: string;
+          id: string;
+          kind: string;
+          status: string;
+          storage_path: string | null;
+          title: string | null;
+          updated_at: string;
+          version: number;
+        };
+        Insert: {
+          company_profile_id: string;
+          content?: Json;
+          created_at?: string;
+          created_by?: string | null;
+          error?: string | null;
+          format?: string;
+          id?: string;
+          kind: string;
+          status?: string;
+          storage_path?: string | null;
+          title?: string | null;
+          updated_at?: string;
+          version?: number;
+        };
+        Update: {
+          company_profile_id?: string;
+          content?: Json;
+          created_at?: string;
+          created_by?: string | null;
+          error?: string | null;
+          format?: string;
+          id?: string;
+          kind?: string;
+          status?: string;
+          storage_path?: string | null;
+          title?: string | null;
+          updated_at?: string;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "generated_documents_company_profile_id_fkey";
+            columns: ["company_profile_id"];
+            isOneToOne: false;
+            referencedRelation: "company_profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "generated_documents_created_by_fkey";
             columns: ["created_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
@@ -602,6 +934,60 @@ export type Database = {
           },
         ];
       };
+      valuations: {
+        Row: {
+          company_profile_id: string;
+          created_at: string;
+          created_by: string | null;
+          error: string | null;
+          id: string;
+          inputs: Json;
+          method: string;
+          outputs: Json;
+          stage: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          company_profile_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          error?: string | null;
+          id?: string;
+          inputs?: Json;
+          method: string;
+          outputs?: Json;
+          stage?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          company_profile_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          error?: string | null;
+          id?: string;
+          inputs?: Json;
+          method?: string;
+          outputs?: Json;
+          stage?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "valuations_company_profile_id_fkey";
+            columns: ["company_profile_id"];
+            isOneToOne: false;
+            referencedRelation: "company_profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "valuations_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -816,6 +1202,9 @@ export type CompositeTypes<
     : never;
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {
       fund_role: ["viewer", "member", "admin"],

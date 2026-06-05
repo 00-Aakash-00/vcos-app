@@ -27,11 +27,15 @@ function apiKey(): string {
 
 export type LlamaParseStatus = "PENDING" | "SUCCESS" | "ERROR" | "CANCELED" | string;
 
-// Upload a document and start an agentic parse job. Returns the job id.
+// Upload a document and start an agentic parse job. Returns the job id. `instruction`
+// is the LlamaParse `parsing_instruction`; it defaults to the pitch-deck wording so
+// the inbound deck pipeline (the other caller) is unchanged, while the clarity data
+// room can pass a per-document-type instruction (cap table / financials / legal).
 export async function startParseJob(
   bytes: Buffer | Uint8Array,
   filename: string,
   contentType: string,
+  instruction: string = DECK_INSTRUCTION,
 ): Promise<string> {
   const form = new FormData();
   form.append("file", new Blob([bytes as unknown as BlobPart], { type: contentType }), filename);
@@ -41,7 +45,7 @@ export async function startParseJob(
   form.append("adaptive_long_table", "true");
   form.append("outlined_table_extraction", "true");
   form.append("output_tables_as_HTML", "true");
-  form.append("parsing_instruction", DECK_INSTRUCTION);
+  form.append("parsing_instruction", instruction);
 
   const res = await fetch(`${BASE}/api/v1/parsing/upload`, {
     method: "POST",
