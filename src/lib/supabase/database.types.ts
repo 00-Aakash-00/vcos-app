@@ -94,6 +94,113 @@ export type Database = {
           },
         ];
       };
+      clarity_chat_messages: {
+        Row: {
+          activity: Json;
+          citations: Json;
+          content: string | null;
+          created_at: string;
+          error: string | null;
+          finished_at: string | null;
+          id: string;
+          plan: Json | null;
+          role: string;
+          started_at: string | null;
+          status: string;
+          thread_id: string;
+          tokens: number | null;
+          tool_log: Json;
+          updated_at: string;
+        };
+        Insert: {
+          activity?: Json;
+          citations?: Json;
+          content?: string | null;
+          created_at?: string;
+          error?: string | null;
+          finished_at?: string | null;
+          id?: string;
+          plan?: Json | null;
+          role: string;
+          started_at?: string | null;
+          status?: string;
+          thread_id: string;
+          tokens?: number | null;
+          tool_log?: Json;
+          updated_at?: string;
+        };
+        Update: {
+          activity?: Json;
+          citations?: Json;
+          content?: string | null;
+          created_at?: string;
+          error?: string | null;
+          finished_at?: string | null;
+          id?: string;
+          plan?: Json | null;
+          role?: string;
+          started_at?: string | null;
+          status?: string;
+          thread_id?: string;
+          tokens?: number | null;
+          tool_log?: Json;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "clarity_chat_messages_thread_id_fkey";
+            columns: ["thread_id"];
+            isOneToOne: false;
+            referencedRelation: "clarity_chat_threads";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      clarity_chat_threads: {
+        Row: {
+          company_profile_id: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          last_message_at: string;
+          title: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          company_profile_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          last_message_at?: string;
+          title?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          company_profile_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          last_message_at?: string;
+          title?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "clarity_chat_threads_company_profile_id_fkey";
+            columns: ["company_profile_id"];
+            isOneToOne: false;
+            referencedRelation: "company_profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "clarity_chat_threads_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       clarity_company_wiki: {
         Row: {
           company_profile_id: string;

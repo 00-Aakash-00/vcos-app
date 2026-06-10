@@ -37,6 +37,22 @@ export function groqOptions(
 const RETRYABLE =
   /tool_use_failed|commentary|tool call validation failed|failed to parse tool call|parse tool call arguments|tool choice is none|model called a tool|did not match schema|parsing failed|could not be parsed|failed to validate json|json_validate_failed|no object generated|rate.?limit|too many requests|\b(429|408|409|5\d\d)\b|timeout|fetch failed|terminated/i;
 
+// Whether an error is a transient Groq/gpt-oss glitch a fresh attempt may clear.
+// Exposed for callers that run their own retry loop with varied sampling params
+// (replaying an identical low-temperature request often re-samples the same
+// glitch, so diversity beats repetition for tool-loop failures).
+export function isRetryableGroqError(e: unknown): boolean {
+  const err = e as {
+    message?: string;
+    responseBody?: string;
+    data?: { error?: { message?: string } };
+  };
+  const hay =
+    [err.message, err.responseBody, err.data?.error?.message].filter(Boolean).join(" | ") ||
+    String(e);
+  return RETRYABLE.test(hay);
+}
+
 export async function withGroqRetry<T>(fn: () => Promise<T>, attempts = 8): Promise<T> {
   let lastErr: unknown;
   for (let i = 0; i < attempts; i++) {

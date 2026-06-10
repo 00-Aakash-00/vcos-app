@@ -1,0 +1,151 @@
+"use server";
+
+import { after } from "next/server";
+import type { ActionResult } from "@/lib/clarity/dd/actions";
+import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
+import { getChatThread, getChatTurn, listChatThreads } from "./queries";
+import { processChatTurn, titleFromQuestion } from "./run";
+import type {
+  ChatActiveTurnView,
+  ChatMessageView,
+  ChatThreadDetail,
+  ChatThreadSummary,
+} from "./schemas";
+
+const MAX_QUESTION_CHARS = 8_000;
+
+// Send one question: create the thread if needed, persist the user message,
+// enqueue the assistant turn, and kick the worker. Authorization is enforced
+// here because the chat tables have no client write policy (service-role writes
+// only): the caller must own the personal investment or be a fund member+.
+// Mirrors startDdRun (dd/actions.ts) exactly.
+export async function sendChatMessage(
+  companyProfileId: string,
+  threadId: string | null,
+  content: string,
+): Promise<ActionResult<{ threadId: string; turnId: string }>> {
+  const question = content.trim();
+  if (!question) return { ok: false, error: "Ask a question first." };
+  if (question.length > MAX_QUESTION_CHARS) {
+    return { ok: false, error: "That question is too long. Split it up." };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Please sign in." };
+
+  // RLS-scoped read confirms the investment is visible to the caller.
+  const { data: profile } = await supabase
+    .from("company_profiles")
+    .select("id, user_id, fund_id")
+    .eq("id", companyProfileId)
+    .maybeSingle();
+  if (!profile) return { ok: false, error: "Investment not found." };
+
+  let allowed = profile.user_id === user.id;
+  if (!allowed && profile.fund_id) {
+    const { data: m } = await supabase
+      .from("fund_members")
+      .select("role")
+      .eq("fund_id", profile.fund_id)
+      .eq("user_id", user.id)
+      .maybeSingle();
+    allowed = m?.role === "member" || m?.role === "admin";
+  }
+  if (!allowed) return { ok: false, error: "You do not have permission to chat here." };
+
+  const svc = createServiceClient();
+
+  // Resolve (or create) the thread; a provided id must belong to this investment.
+  let resolvedThreadId = threadId;
+  if (resolvedThreadId) {
+    const { data: thread } = await svc
+      .from("clarity_chat_threads")
+      .select("id")
+      .eq("id", resolvedThreadId)
+      .eq("company_profile_id", companyProfileId)
+      .maybeSingle();
+    if (!thread) return { ok: false, error: "Thread not found." };
+  } else {
+    const { data: thread, error } = await svc
+      .from("clarity_chat_threads")
+      .insert({
+        company_profile_id: companyProfileId,
+        title: titleFromQuestion(question),
+        created_by: user.id,
+      })
+      .select("id")
+      .maybeSingle();
+    if (error || !thread) {
+      return { ok: false, error: error?.message ?? "Could not start the thread." };
+    }
+    resolvedThreadId = thread.id;
+  }
+
+  // Friendly pre-check; the partial unique index is the race-proof guarantee.
+  const { data: active } = await svc
+    .from("clarity_chat_messages")
+    .select("id")
+    .eq("thread_id", resolvedThreadId)
+    .eq("role", "assistant")
+    .in("status", ["queued", "running"])
+    .maybeSingle();
+  if (active) return { ok: false, error: "A reply is already in progress in this thread." };
+
+  const { data: userMsg, error: userErr } = await svc
+    .from("clarity_chat_messages")
+    .insert({ thread_id: resolvedThreadId, role: "user", status: "succeeded", content: question })
+    .select("id")
+    .maybeSingle();
+  if (userErr || !userMsg) {
+    return { ok: false, error: userErr?.message ?? "Could not send the question." };
+  }
+
+  const { data: turn, error: turnErr } = await svc
+    .from("clarity_chat_messages")
+    .insert({ thread_id: resolvedThreadId, role: "assistant", status: "queued" })
+    .select("id")
+    .maybeSingle();
+  if (turnErr || !turn) {
+    // A concurrent send won the unique index race: withdraw this user message so
+    // the losing question is not silently answered by the other turn.
+    const { error: delErr } = await svc.from("clarity_chat_messages").delete().eq("id", userMsg.id);
+    if (delErr) {
+      console.error("[chat] failed to withdraw the losing user message:", delErr.message);
+    }
+    const friendly =
+      turnErr?.code === "23505"
+        ? "A reply is already in progress in this thread."
+        : (turnErr?.message ?? "Could not start the reply.");
+    return { ok: false, error: friendly };
+  }
+
+  await svc
+    .from("clarity_chat_threads")
+    .update({ last_message_at: new Date().toISOString() })
+    .eq("id", resolvedThreadId);
+
+  // Kick immediately; the cron sweep is the safety net (the startDdRun pattern).
+  after(() => processChatTurn(turn.id).catch((e) => console.error("[chat] turn failed:", e)));
+  return { ok: true, data: { threadId: resolvedThreadId, turnId: turn.id } };
+}
+
+// Polling/read endpoints for the drawer (RLS-scoped through the SSR client).
+export async function listChatThreadsAction(
+  companyProfileId: string,
+): Promise<ChatThreadSummary[]> {
+  return listChatThreads(companyProfileId);
+}
+
+export async function getChatThreadAction(threadId: string): Promise<ChatThreadDetail | null> {
+  return getChatThread(threadId);
+}
+
+export async function getChatTurnAction(
+  turnId: string,
+): Promise<{ turn: ChatActiveTurnView; message: ChatMessageView | null } | null> {
+  return getChatTurn(turnId);
+}

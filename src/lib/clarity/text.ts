@@ -35,11 +35,12 @@ const HARMONY_TOKEN = /<\|[^|>]*\|>/g;
 const HARMONY_ROUTING =
   /^[ \t>*-]*(?:assistant|commentary|analysis|final)?\s*to=functions\.[\w.-]+.*$/gim;
 
-// The DD engine's ACTUAL tool names (see lib/clarity/tools.ts). The transcript scrubber
-// is anchored to exactly these so a brand-encouraged transformation line like
-// "[LTV] -> [CAC] ratio is 4.1x" is never mistaken for a tool transcript and deleted.
+// The engine's ACTUAL tool names (see lib/clarity/tools.ts + lib/clarity/chat/tools.ts).
+// The transcript scrubber is anchored to exactly these so a brand-encouraged
+// transformation line like "[LTV] -> [CAC] ratio is 4.1x" is never mistaken for a
+// tool transcript and deleted.
 const TOOL_NAMES =
-  "read_document|read_table|web_search|get_page_contents|find_competitors|run_python";
+  "read_document|read_table|web_search|get_page_contents|find_competitors|run_python|search_documents|read_dd_report|read_valuations";
 // A line that opens an evidence-digest transcript entry: "[read_document] -> ..."
 // (also → and =>), with an optional markdown list/quote prefix.
 const TRANSCRIPT_HEAD = new RegExp(`^[ \\t>*-]*\\[(?:${TOOL_NAMES})\\]\\s*(?:->|→|=>)\\s*`, "i");

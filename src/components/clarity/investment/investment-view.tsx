@@ -3,6 +3,7 @@
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { AskClarity } from "@/components/clarity/chat/ask-clarity";
 import { InboundStatusPill } from "@/components/flow/inbound-status-pill";
 import { useDdProgress } from "@/hooks/use-dd-progress";
 import { monoFont } from "@/lib/brand-styles";
@@ -107,6 +108,11 @@ export function InvestmentView({
             ) : null}
           </div>
         </div>
+        <AskClarity
+          deal={deal}
+          docCount={documents.length}
+          hasReport={Boolean(progress.run?.report)}
+        />
       </div>
 
       {/* Tabs */}

@@ -1,4 +1,5 @@
 import { after } from "next/server";
+import { processPendingChatTurns } from "@/lib/clarity/chat/run";
 import {
   processPendingDocs,
   processPendingRuns,
@@ -24,9 +25,13 @@ function authorized(req: Request): boolean {
 export async function GET(req: Request): Promise<Response> {
   if (!authorized(req)) return new Response("unauthorized", { status: 401 });
   try {
-    // DD runs and document understanding (enrichment + wiki) share this tick.
-    const [runs, docs] = await Promise.all([processPendingRuns(), processPendingDocs()]);
-    return Response.json({ ok: true, ...runs, ...docs });
+    // DD runs, document understanding (enrichment + wiki), and chat turns share this tick.
+    const [runs, docs, chat] = await Promise.all([
+      processPendingRuns(),
+      processPendingDocs(),
+      processPendingChatTurns(),
+    ]);
+    return Response.json({ ok: true, ...runs, ...docs, chatProcessed: chat.processed });
   } catch (e) {
     console.error("[cron/dd] failed:", e);
     return Response.json(

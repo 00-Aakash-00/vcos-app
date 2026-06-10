@@ -1,7 +1,9 @@
-// Loads everything a DD run needs, as the service role (the worker runs outside an
-// auth session). Pulls the investment (company_profiles row), and every parsed
-// document — the uploaded data room (clarity_documents) plus the original pitch deck
-// (inbound_attachments) — into the in-memory doc map the read_document tool serves.
+// Loads everything a DD run (or a chat turn) needs, as the service role (the
+// workers run outside an auth session). Pulls the investment (company_profiles
+// row), and every parsed document — the uploaded data room (clarity_documents)
+// plus the original pitch deck (inbound_attachments) — into the in-memory doc map
+// the read_document tool serves. loadCompanyContext is the shared core; the DD
+// engine wraps it per-run (loadRunContext), the chat engine calls it directly.
 
 import {
   DOC_TYPE_GUIDANCE,
@@ -34,13 +36,27 @@ export interface RunProfile {
   messageId: string | null;
 }
 
-export interface RunContext {
-  runId: string;
-  stage: string | null;
+export interface CompanyContext {
   profile: RunProfile;
   docs: Map<string, DocEntry>;
-  /** A compact briefing string injected into every subagent's task prompt. */
+  /** A compact briefing string injected into every agent's task prompt. */
   companyContext: string;
+}
+
+export interface RunContext extends CompanyContext {
+  runId: string;
+  stage: string | null;
+}
+
+export interface CompanyContextOptions {
+  /**
+   * Include the wiki markdown even while its status is not 'ready' (chat: a
+   * mid-rebuild briefing beats none — the wiki rebuilds on every doc upload).
+   * The DD engine keeps the strict ready-only behavior.
+   */
+  staleWiki?: boolean;
+  /** Append a "(N more documents are still parsing...)" note to the doc index. */
+  noteParsing?: boolean;
 }
 
 function peopleLine(people: unknown): string {
@@ -54,22 +70,19 @@ function peopleLine(people: unknown): string {
     .join(", ");
 }
 
-export async function loadRunContext(runId: string): Promise<RunContext | null> {
+export async function loadCompanyContext(
+  companyProfileId: string,
+  fallbackStage?: string | null,
+  opts: CompanyContextOptions = {},
+): Promise<CompanyContext | null> {
   const svc = createServiceClient();
-
-  const { data: run } = await svc
-    .from("dd_runs")
-    .select("id, company_profile_id, stage")
-    .eq("id", runId)
-    .maybeSingle();
-  if (!run) return null;
 
   const { data: p } = await svc
     .from("company_profiles")
     .select(
       "id, company_name, elevator_pitch, website, domain, industry, business_model, stage, location, people, message_id",
     )
-    .eq("id", run.company_profile_id)
+    .eq("id", companyProfileId)
     .maybeSingle();
   if (!p) return null;
 
@@ -130,7 +143,7 @@ export async function loadRunContext(runId: string): Promise<RunContext | null> 
     }
   }
 
-  const docIndex =
+  let docIndex =
     [...docs.entries()]
       .map(
         ([id, d]) =>
@@ -140,6 +153,18 @@ export async function loadRunContext(runId: string): Promise<RunContext | null> 
       )
       .join("\n") || "  (none uploaded yet)";
 
+  // Honesty note for chat: documents mid-parse exist but are not yet readable.
+  if (opts.noteParsing) {
+    const { count } = await svc
+      .from("clarity_documents")
+      .select("id", { count: "exact", head: true })
+      .eq("company_profile_id", profile.id)
+      .in("parse_status", ["queued", "parsing"]);
+    if (count) {
+      docIndex += `\n  (${count} more document${count === 1 ? " is" : "s are"} still parsing and not yet readable)`;
+    }
+  }
+
   // The compiled company wiki (Karpathy's LLM-Wiki): a cross-document briefing the
   // analyst reads first, instead of re-deriving everything from the raw files. It is
   // a synthesis to verify against the sources, not a primary source itself.
@@ -148,10 +173,17 @@ export async function loadRunContext(runId: string): Promise<RunContext | null> 
     .select("markdown, status")
     .eq("company_profile_id", profile.id)
     .maybeSingle();
-  const wikiBlock =
-    wikiRow?.status === "ready" && wikiRow.markdown?.trim()
-      ? `COMPANY KNOWLEDGE BASE (compiled from the data room; a briefing to verify against the source documents, not a primary source)\n${wikiRow.markdown.trim()}\n\n`
-      : "";
+  // Safety cap (~20K tokens). The wiki generator's 16K-token output budget keeps
+  // real wikis well under this; the cap just bounds the context-window math.
+  const wikiMarkdown = (wikiRow?.markdown?.trim() ?? "").slice(0, 80_000);
+  const wikiUsable = wikiMarkdown && (wikiRow?.status === "ready" || opts.staleWiki);
+  const wikiCaveat =
+    wikiRow?.status === "ready"
+      ? ""
+      : " (this briefing may be mid-rebuild; verify anything material against the documents)";
+  const wikiBlock = wikiUsable
+    ? `COMPANY KNOWLEDGE BASE (compiled from the data room; a briefing to verify against the source documents, not a primary source)${wikiCaveat}\n${wikiMarkdown}\n\n`
+    : "";
 
   // Only brief the analyst on the document types actually present.
   const presentTypes = [...new Set([...docs.values()].map((d) => d.docType))] as DocType[];
@@ -175,11 +207,26 @@ export async function loadRunContext(runId: string): Promise<RunContext | null> 
       `Website: ${profile.website ?? "Unknown"}`,
       `Industry: ${profile.industry ?? "Unknown"}`,
       `Business model: ${profile.businessModel ?? "Unknown"}`,
-      `Stage: ${profile.stage ?? run.stage ?? "Unknown"}`,
+      `Stage: ${profile.stage ?? fallbackStage ?? "Unknown"}`,
       `Location: ${profile.location ?? "Unknown"}`,
       `People: ${peopleLine(profile.people)}`,
       `Documents in this data room (read each with read_document using its id):\n${docIndex}${guidanceBlock}`,
     ].join("\n");
 
-  return { runId, stage: run.stage, profile, docs, companyContext };
+  return { profile, docs, companyContext };
+}
+
+export async function loadRunContext(runId: string): Promise<RunContext | null> {
+  const svc = createServiceClient();
+
+  const { data: run } = await svc
+    .from("dd_runs")
+    .select("id, company_profile_id, stage")
+    .eq("id", runId)
+    .maybeSingle();
+  if (!run) return null;
+
+  const core = await loadCompanyContext(run.company_profile_id, run.stage);
+  if (!core) return null;
+  return { runId, stage: run.stage, ...core };
 }
