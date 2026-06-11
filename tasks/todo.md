@@ -237,3 +237,110 @@ free text. Fixed at the source AND with a render-time net, then a new data-room 
 - Manual/API intakes carry a placeholder from_name ("Manually added"): never feed it into founder-facing drafts ("Hi Manually,"); gate sender names on source === "email".
 - A server action's after() is NOT a worker: hand multi-minute jobs to a long-budget route (self-POST with CRON_SECRET) and keep the cron drain as the correctness guarantee.
 - Quote-grounding failures on semantic judgments are sampling noise: one full retry (analysis + structuring) recovers them; a model-judged "unknown" is final and never retried.
+
+## 2026-06-11 — Pulse (product 003): the portfolio heartbeat
+
+Founder updates → verified KPI ledger → deterministic flags → cited Monday brief.
+Plan: `~/.claude/plans/ultrathink-go-over-teh-deep-thompson.md` (chosen over Reserve /
+Quarter Close / Ledger options after a 30-agent research pass: full codebase map, all
+281 pages of Venture Deals, Karpathy/OpenAI/Groq engineering research, VC landscape).
+
+### Shipped
+- [x] Migrations 0017-0019: `mailboxes.purpose` ('deals'|'updates') with per-scope
+      `-updates@` addresses (USER DECISION: dedicated mailboxes, never a classifier;
+      lazy minting via `ensure_my_updates_mailbox`/`get_fund_updates_mailbox`),
+      `company_profiles.status += 'in_portfolio'` (terminal promotion), and the
+      portfolio tables: pulse_companies/metrics/aliases, updates (+files, bucket),
+      observations (one per update+metric+PERIOD, nulls-not-distinct — a KPI
+      spreadsheet carries a SERIES), append-only ledger with supersession chains,
+      company_state (E2B cache + brief_audit_ref), flags, wiki, briefs/pages,
+      chase_drafts. RLS: clients SELECT-only; live-probed (owner/stranger/write).
+- [x] Routing: webhook stage-3 branches on mailbox purpose (string-only, never a
+      classifier); `matchPulseCompany` attribution (exact founder email → unique
+      domain → unassigned queue that teaches senders on assignment); duplicate
+      forwards collapse via founder-content fingerprints into `sightings`;
+      cross-mailbox recovery both ways (drawer "File in Pulse" / strip "This is a deal").
+- [x] Extraction: pre-vote `[REDACTED]` tainting (new report-shaping patterns +
+      zero-width stripping in verify.ts, Flow regression-clean), K=3 voting per
+      (metric, period), code-first alias resolution (company > fund > built-in
+      dictionary in metrics.ts), coercion + verbatim grounding + value-in-evidence
+      digit check + line-scoped table grounding (quoteGroundsInLine: a cell's label
+      and value are on one line but never adjacent), non-USD detection.
+- [x] Confirmation policy (policy.ts, pure): auto-entry ONLY for grounded +
+      dictionary-keyed + 2/3-voted + explicit-period + history-consistent values
+      (per-grain threshold, USD never-more-than-doubled backstop, restatements never
+      auto); everything else queues with a plain-English reason. Verified LIVE:
+      month-2 ARR auto-entered (`entered_by='auto'`), the −50% cash move queued.
+- [x] Deterministic layer: ledger-math.ts E2B template (deltas, run rates, derived
+      burn from cash deltas, implied runway, brief_audit_ref display roundings) +
+      rules.ts pure-TS engine (runway<9/6, burn spike >1.5x, headcount/revenue drops,
+      missed cycles by negotiated cadence, restatement contradictions, review
+      backlog) with stable fingerprints + open-flag reconciliation; code-only web
+      evidence cards (Exa) on warn/critical flags, taint-screened.
+- [x] Monday brief: heat list ordered by CODE (criticals → runway asc → staleness;
+      the UI prints "Not a quality ranking."), one-pager per company =
+      writer (HIGH) → skeptic → quote audit + NUMERAL audit (every number must trace
+      to the display-rounded audit ref, ledger, flags, dates, or verified evidence) →
+      one constrained repair → deterministic template fallback. Chase drafts on the
+      pass-note doctrine (no figures/flags ever in the prompt; copy-only; no send code).
+- [x] Orchestration: /api/cron/pulse (800s, GET sweep + POST kicks) + minutely
+      vercel.json entry; fenced claims with attempt cap → `extraction_stuck`;
+      fingerprint no-op recomputes; ISO-Monday brief enqueue (unique = idempotency).
+- [x] UI (frontend-design + emil skills): /pulse (cold start with minted address,
+      review strip, heat table with single-orange runway + single-purple critical,
+      quiet companies), review queue (always-visible evidence quotes, inline edit,
+      J/K/Enter/E/S/A + shortcuts modal, bulk confirm), /pulse/[id] (Brief/Ledger/
+      Updates/Review/Settings tabs), /pulse/metrics dictionary (retire/restore +
+      customs), Clarity "Track in Pulse" promotion, Flow drawer "File in Pulse",
+      nav: Activity icon + "Every founder update, on the record." (in-app only;
+      vcosai.com copy DEFERRED per user decision).
+
+### Verification
+- pulse-extract-check 119/119 · pulse-rules-check 34/34 · pulse-brief-check 43/43 ·
+  pulse-ledger-check 35/35 (live E2B, hand-computed) · pulse-parse-probe 10/10 (live
+  storage+E2B, self-cleaning) · pulse-fence-probe 8/8 (live DB, concurrent claims) ·
+  pulse-extract-eval 23/23 (live Groq, 6 golden fixtures incl. hostile injection +
+  ARR=MRRx12 trap + vague-prose all-abstain) · flow-fit-check 89/89 + terms-norms-check
+  60/60 (regressions) · pnpm build + check + tsc clean · zero em dashes.
+- Browser-verified end to end (claude-in-chrome, next dev, 1440x900 + 390px): cold
+  start → minted `aharish-updates@` → add company → add update → live extraction →
+  keyboard triage → auto-recompute → heat row (15.6 mo / $2.8M / $180k) → month-2
+  auto-entry + flag storm (runway 3.5mo CRITICAL orange, burn spike, restatement
+  contradiction) → flag-aware refreshed brief with verbatim audited quotes → chase
+  draft (no flag leakage) → metrics page → promotion from Clarity → drawer recovery
+  affordance. Test data cleaned; promoted test deal restored to diligence.
+
+### Deviations from plan (documented)
+- Metric dictionary lives at /pulse/metrics (own page) instead of a /settings card:
+  zero conflict with settings tabs, one click from the Pulse header.
+- Email-attachment spreadsheets tracked via pulse_update_files rows pointing at the
+  inbound-attachments bucket (bucket column) instead of new columns on
+  inbound_attachments — one parse table for the whole Pulse pipeline.
+- pulse_update_files.content_fingerprint is per-update unique + same-company reuse
+  check in code (a GLOBAL unique would leak existence across scopes).
+- "Forwarded to Pulse" dual-match banner shipped as the manual drawer affordance
+  (never automatic), per the recovery-affordance doctrine.
+
+### Fixes found via live browser testing
+- confirmObservation: setting as_of on an edited observation can 23505 against its
+  period-twin under the (update,metric,as_of) unique → retry records the review
+  without moving the period (the ledger row carries the authoritative date).
+
+### Pre-ship hardening (adversarial pass: 6 reviewers + per-finding verification, 23 agents)
+- 17 findings raised; 11 survived adversarial verification; 9 fixed, 2 accepted by design:
+- [x] [REDACTED]-bearing evidence now dies in CODE (normalizePassObs), not just the prompt rule.
+- [x] confirmObservation: review fence INVERTED — claim the observation (status update, 0 rows =
+      lost) BEFORE the ledger write, with rollback if the ledger insert fails. Two concurrent
+      confirms can no longer double-write the ledger.
+- [x] Sighting append (intake dedup) is optimistic on updated_at with retry — no lost-update.
+- [x] Brief + page claims fence on the PREVIOUS started_at (the claimExtractions doctrine);
+      a throwing page parks 'failed' (terminal) instead of stranding at 'running'.
+- [x] Cross-scope link defense: assignUpdateToCompany requires update.scope == company.scope;
+      writeAccessError viewer-role gate added to assign/addUpdate/draftChase/retry/refreshBrief/
+      fileMessageInPulse/sendUpdateToFlow (RLS gates visibility; these write via service role).
+- [x] Failed wikis retry on the next recompute even when the ledger is stable.
+- [x] Raw pipeline error messages no longer render in the Updates timeline (DB keeps them).
+- Accepted by design: revalidatePath before the after() recompute (the minutely cron + UI pollers
+  are the guarantee; live-tested at seconds of staleness); brief attempt caps (pages now terminate
+  on first failure, so only repeated worker death mid-write re-claims — the stale fence covers it).
+- Re-verified after fixes: all check scripts green, fence probe 8/8 live, pnpm build + check clean.

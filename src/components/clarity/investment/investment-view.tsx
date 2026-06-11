@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { AskClarity } from "@/components/clarity/chat/ask-clarity";
 import { InboundStatusPill } from "@/components/flow/inbound-status-pill";
+import { TrackInPulse } from "@/components/pulse/track-in-pulse";
 import { useDdProgress } from "@/hooks/use-dd-progress";
 import { monoFont } from "@/lib/brand-styles";
 import type { DdProgress } from "@/lib/clarity/dd/queries";
@@ -29,6 +30,7 @@ export function InvestmentView({
   valuations,
   generatedDocs,
   wiki,
+  pulseCompanyId = null,
 }: {
   deal: InboundDeal;
   progress: DdProgress;
@@ -36,6 +38,7 @@ export function InvestmentView({
   valuations: ValuationView[];
   generatedDocs: GeneratedDocView[];
   wiki: CompanyWikiView | null;
+  pulseCompanyId?: string | null;
 }) {
   const [tab, setTab] = useState<Tab>("diligence");
   // Surface a live status dot in the header while a run is active.
@@ -108,11 +111,18 @@ export function InvestmentView({
             ) : null}
           </div>
         </div>
-        <AskClarity
-          deal={deal}
-          docCount={documents.length}
-          hasReport={Boolean(progress.run?.report)}
-        />
+        <div className="flex items-center gap-3">
+          <TrackInPulse
+            profileId={deal.id}
+            pulseCompanyId={pulseCompanyId}
+            dealStatus={deal.status}
+          />
+          <AskClarity
+            deal={deal}
+            docCount={documents.length}
+            hasReport={Boolean(progress.run?.report)}
+          />
+        </div>
       </div>
 
       {/* Tabs */}

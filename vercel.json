@@ -12,6 +12,10 @@
     {
       "path": "/api/cron/terms",
       "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/cron/pulse",
+      "schedule": "* * * * *"
     }
   ]
 }

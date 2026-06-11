@@ -1,10 +1,10 @@
 import {
+  Activity,
   FileSignature,
   Inbox,
   LayoutDashboard,
   type LucideIcon,
   ScanSearch,
-  Wallet,
   Wrench,
 } from "lucide-react";
 
@@ -35,8 +35,8 @@ export const PRODUCTS: NavItem[] = [
   {
     href: "/pulse",
     label: "Pulse",
-    tagline: "Fund admin, run by software.",
-    icon: Wallet,
+    tagline: "Every founder update, on the record.",
+    icon: Activity,
     figure: "003",
   },
   {

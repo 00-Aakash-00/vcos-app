@@ -1,4 +1,5 @@
 import { ensureScoreQueued, sweepDealScores } from "@/lib/flow/score/run";
+import { ingestPulseUpdate } from "@/lib/pulse/intake";
 import type { Json } from "@/lib/supabase/database.types";
 import { createServiceClient } from "@/lib/supabase/service";
 import { runExtractionAgent } from "./agent";
@@ -10,8 +11,9 @@ import { reconcileProfile } from "./reconcile";
 import type { SourceBlock } from "./types";
 
 const FETCH_BATCH = 10;
-// LlamaParse Starter plan allows 5 concurrent jobs; never exceed it.
-const PARSE_CONCURRENCY = 5;
+// LlamaParse Starter plan allows 5 concurrent jobs account-wide: Flow keeps 3,
+// Pulse owns 2 (pulse/parse.ts). Separate pools — neither can starve the other.
+const PARSE_CONCURRENCY = 3;
 const EXTRACT_BATCH = 5;
 
 export interface AdvanceResult {
@@ -125,16 +127,24 @@ export async function advanceInbound(): Promise<AdvanceResult> {
     }
   }
 
-  // Stage 3 — extract a company profile from parsed messages.
+  // Stage 3 — route parsed messages by mailbox PURPOSE: founder updates
+  // (updates-purpose mailboxes) go to Pulse intake; everything else extracts a
+  // company profile as before. Deterministic string routing, never a classifier.
   const { data: ready } = await db
     .from("inbound_messages")
-    .select("id")
+    .select("id, mailbox:mailboxes(purpose)")
     .eq("status", "parsed")
     .order("received_at", { ascending: true })
     .limit(EXTRACT_BATCH);
   for (const m of ready ?? []) {
+    const purpose =
+      (Array.isArray(m.mailbox) ? m.mailbox[0]?.purpose : m.mailbox?.purpose) ?? "deals";
     try {
-      await extractCompanyProfile(m.id);
+      if (purpose === "updates") {
+        await ingestPulseUpdate(m.id);
+      } else {
+        await extractCompanyProfile(m.id);
+      }
       result.extracted++;
     } catch (e) {
       await db

@@ -172,3 +172,30 @@ Patterns captured after corrections. Per `AGENTS.md` › Self-Improvement Loop. 
   tool-call blocks (a balanced-bracket scan alone misses the truncated tail). An adversarial multi-agent
   review caught all of these edge cases that a single pass missed - verify scrubbers against false positives,
   not just leaks.
+- **A KPI spreadsheet is a SERIES, not a value: group extraction votes by (metric, period), never by metric.**
+  The first Pulse grouping keyed votes on metric alone with first-mention-wins, so a 3-month MRR table kept
+  March and silently dropped April/May. Uniqueness had to move with it: pulse_observations went from
+  (update, metric) to (update, metric, as_of) NULLS NOT DISTINCT, and backfill auto-entry threads each
+  accepted point into the in-memory history so month N+1 checks against month N from the same run.
+- **Contiguous substring grounding cannot verify table cells; add line-scoped ordered-token grounding.**
+  In `| MRR | 88000 | 95000 |` the label and the April value are both verbatim but never adjacent, so the
+  model's honest quote "MRR | 95000" failed `quoteGrounds` across all three temps. `quoteGroundsInLine`
+  (every quote token present IN ORDER within a single source line) keeps the security boundary — cross-row
+  stitches and fabricated values still die — while letting table evidence ground.
+- **Sibling-row uniques can break the second half of a two-write action: degrade the metadata, keep the audit.**
+  Confirm-with-edits wrote the ledger row, then 23505'd updating the observation's as_of (its period-less
+  twin already held that (update, metric, as_of) slot) — the figure was IN the ledger but still showed
+  "needs review". When a unique can collide on the cosmetic half of a write pair, retry without the
+  colliding field rather than failing or reordering: the ledger row is the authority; the observation
+  just needs its reviewed status.
+- **Live-clicking a reflowing queue: act bottom-up.** Confirm/skip removes rows and shifts everything below
+  the cursor up one slot; a top-down click sequence hits the WRONG row on the second click (we skipped the
+  dated burn instead of its period-less twin). Bottom-up actions leave upper rows' coordinates stable —
+  or re-screenshot between actions.
+- **Never leave a literal NUL byte in source: it silently blinds every grep after it.** A group-key
+  separator written as a RAW 0x00 byte made ugrep classify extract.ts as binary, so greps over the file
+  returned empty with no warning - which fooled two review agents (one reported redactTainted "never
+  called") and a manual sweep alike. GitHub diffs would have shown the file as binary too. Write control
+  characters as escape sequences (backslash-u0000 inside the template literal); same runtime string,
+  text-clean file. When a grep over a file you KNOW has content returns nothing, check `file <path>`
+  before trusting the result.

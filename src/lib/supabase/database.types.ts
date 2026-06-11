@@ -6,6 +6,31 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "14.5";
   };
+  graphql_public: {
+    Tables: {
+      [_ in never]: never;
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json;
+          operationName?: string;
+          query?: string;
+          variables?: Json;
+        };
+        Returns: Json;
+      };
+    };
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
   public: {
     Tables: {
       api_keys: {
@@ -1018,6 +1043,7 @@ export type Database = {
           fund_id: string | null;
           id: string;
           localpart: string;
+          purpose: string;
           user_id: string | null;
         };
         Insert: {
@@ -1025,6 +1051,7 @@ export type Database = {
           fund_id?: string | null;
           id?: string;
           localpart: string;
+          purpose?: string;
           user_id?: string | null;
         };
         Update: {
@@ -1032,6 +1059,7 @@ export type Database = {
           fund_id?: string | null;
           id?: string;
           localpart?: string;
+          purpose?: string;
           user_id?: string | null;
         };
         Relationships: [
@@ -1074,6 +1102,829 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [];
+      };
+      pulse_brief_pages: {
+        Row: {
+          brief_id: string;
+          citation_audit: Json | null;
+          created_at: string;
+          error: string | null;
+          finished_at: string | null;
+          id: string;
+          markdown: string | null;
+          model: string | null;
+          pulse_company_id: string;
+          started_at: string | null;
+          status: string;
+          updated_at: string;
+        };
+        Insert: {
+          brief_id: string;
+          citation_audit?: Json | null;
+          created_at?: string;
+          error?: string | null;
+          finished_at?: string | null;
+          id?: string;
+          markdown?: string | null;
+          model?: string | null;
+          pulse_company_id: string;
+          started_at?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          brief_id?: string;
+          citation_audit?: Json | null;
+          created_at?: string;
+          error?: string | null;
+          finished_at?: string | null;
+          id?: string;
+          markdown?: string | null;
+          model?: string | null;
+          pulse_company_id?: string;
+          started_at?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pulse_brief_pages_brief_id_fkey";
+            columns: ["brief_id"];
+            isOneToOne: false;
+            referencedRelation: "pulse_briefs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pulse_brief_pages_pulse_company_id_fkey";
+            columns: ["pulse_company_id"];
+            isOneToOne: false;
+            referencedRelation: "pulse_companies";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pulse_briefs: {
+        Row: {
+          created_at: string;
+          error: string | null;
+          finished_at: string | null;
+          fund_id: string | null;
+          heat_list: Json;
+          id: string;
+          started_at: string | null;
+          status: string;
+          updated_at: string;
+          user_id: string | null;
+          week_of: string;
+        };
+        Insert: {
+          created_at?: string;
+          error?: string | null;
+          finished_at?: string | null;
+          fund_id?: string | null;
+          heat_list?: Json;
+          id?: string;
+          started_at?: string | null;
+          status?: string;
+          updated_at?: string;
+          user_id?: string | null;
+          week_of: string;
+        };
+        Update: {
+          created_at?: string;
+          error?: string | null;
+          finished_at?: string | null;
+          fund_id?: string | null;
+          heat_list?: Json;
+          id?: string;
+          started_at?: string | null;
+          status?: string;
+          updated_at?: string;
+          user_id?: string | null;
+          week_of?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pulse_briefs_fund_id_fkey";
+            columns: ["fund_id"];
+            isOneToOne: false;
+            referencedRelation: "funds";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pulse_briefs_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pulse_chase_drafts: {
+        Row: {
+          basis: Json;
+          body: string;
+          created_at: string;
+          id: string;
+          is_sent_draft: boolean;
+          pulse_company_id: string;
+          sent_at: string | null;
+          subject: string;
+        };
+        Insert: {
+          basis?: Json;
+          body: string;
+          created_at?: string;
+          id?: string;
+          is_sent_draft?: boolean;
+          pulse_company_id: string;
+          sent_at?: string | null;
+          subject: string;
+        };
+        Update: {
+          basis?: Json;
+          body?: string;
+          created_at?: string;
+          id?: string;
+          is_sent_draft?: boolean;
+          pulse_company_id?: string;
+          sent_at?: string | null;
+          subject?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pulse_chase_drafts_pulse_company_id_fkey";
+            columns: ["pulse_company_id"];
+            isOneToOne: false;
+            referencedRelation: "pulse_companies";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pulse_companies: {
+        Row: {
+          cadence: string;
+          cadence_due_days: number;
+          company_profile_id: string | null;
+          created_at: string;
+          domain: string | null;
+          founder_emails: Json;
+          fund_id: string | null;
+          id: string;
+          invested_at: string | null;
+          last_update_at: string | null;
+          name: string;
+          rights_notes: string | null;
+          status: string;
+          updated_at: string;
+          user_id: string | null;
+        };
+        Insert: {
+          cadence?: string;
+          cadence_due_days?: number;
+          company_profile_id?: string | null;
+          created_at?: string;
+          domain?: string | null;
+          founder_emails?: Json;
+          fund_id?: string | null;
+          id?: string;
+          invested_at?: string | null;
+          last_update_at?: string | null;
+          name: string;
+          rights_notes?: string | null;
+          status?: string;
+          updated_at?: string;
+          user_id?: string | null;
+        };
+        Update: {
+          cadence?: string;
+          cadence_due_days?: number;
+          company_profile_id?: string | null;
+          created_at?: string;
+          domain?: string | null;
+          founder_emails?: Json;
+          fund_id?: string | null;
+          id?: string;
+          invested_at?: string | null;
+          last_update_at?: string | null;
+          name?: string;
+          rights_notes?: string | null;
+          status?: string;
+          updated_at?: string;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pulse_companies_company_profile_id_fkey";
+            columns: ["company_profile_id"];
+            isOneToOne: false;
+            referencedRelation: "company_profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pulse_companies_fund_id_fkey";
+            columns: ["fund_id"];
+            isOneToOne: false;
+            referencedRelation: "funds";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pulse_companies_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pulse_company_state: {
+        Row: {
+          brief_audit_ref: Json | null;
+          computed: Json | null;
+          computed_at: string | null;
+          ledger_fingerprint: string | null;
+          pulse_company_id: string;
+          updated_at: string;
+        };
+        Insert: {
+          brief_audit_ref?: Json | null;
+          computed?: Json | null;
+          computed_at?: string | null;
+          ledger_fingerprint?: string | null;
+          pulse_company_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          brief_audit_ref?: Json | null;
+          computed?: Json | null;
+          computed_at?: string | null;
+          ledger_fingerprint?: string | null;
+          pulse_company_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pulse_company_state_pulse_company_id_fkey";
+            columns: ["pulse_company_id"];
+            isOneToOne: true;
+            referencedRelation: "pulse_companies";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pulse_company_wiki: {
+        Row: {
+          created_at: string;
+          markdown: string | null;
+          pulse_company_id: string;
+          status: string;
+          summary: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          markdown?: string | null;
+          pulse_company_id: string;
+          status?: string;
+          summary?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          markdown?: string | null;
+          pulse_company_id?: string;
+          status?: string;
+          summary?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pulse_company_wiki_pulse_company_id_fkey";
+            columns: ["pulse_company_id"];
+            isOneToOne: true;
+            referencedRelation: "pulse_companies";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pulse_flags: {
+        Row: {
+          details: Json;
+          fingerprint: string;
+          fired_at: string;
+          id: string;
+          pulse_company_id: string;
+          resolved_at: string | null;
+          rule_key: string;
+          rules_version: string | null;
+          severity: string;
+          status: string;
+          updated_at: string;
+        };
+        Insert: {
+          details?: Json;
+          fingerprint: string;
+          fired_at?: string;
+          id?: string;
+          pulse_company_id: string;
+          resolved_at?: string | null;
+          rule_key: string;
+          rules_version?: string | null;
+          severity: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          details?: Json;
+          fingerprint?: string;
+          fired_at?: string;
+          id?: string;
+          pulse_company_id?: string;
+          resolved_at?: string | null;
+          rule_key?: string;
+          rules_version?: string | null;
+          severity?: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pulse_flags_pulse_company_id_fkey";
+            columns: ["pulse_company_id"];
+            isOneToOne: false;
+            referencedRelation: "pulse_companies";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pulse_ledger: {
+        Row: {
+          as_of: string;
+          entered_at: string;
+          entered_by: string;
+          id: string;
+          metric_key: string;
+          observation_id: string | null;
+          pulse_company_id: string;
+          supersedes_entry_id: string | null;
+          unit: string;
+          value: number;
+        };
+        Insert: {
+          as_of: string;
+          entered_at?: string;
+          entered_by: string;
+          id?: string;
+          metric_key: string;
+          observation_id?: string | null;
+          pulse_company_id: string;
+          supersedes_entry_id?: string | null;
+          unit: string;
+          value: number;
+        };
+        Update: {
+          as_of?: string;
+          entered_at?: string;
+          entered_by?: string;
+          id?: string;
+          metric_key?: string;
+          observation_id?: string | null;
+          pulse_company_id?: string;
+          supersedes_entry_id?: string | null;
+          unit?: string;
+          value?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pulse_ledger_observation_id_fkey";
+            columns: ["observation_id"];
+            isOneToOne: false;
+            referencedRelation: "pulse_observations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pulse_ledger_pulse_company_id_fkey";
+            columns: ["pulse_company_id"];
+            isOneToOne: false;
+            referencedRelation: "pulse_companies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pulse_ledger_supersedes_entry_id_fkey";
+            columns: ["supersedes_entry_id"];
+            isOneToOne: false;
+            referencedRelation: "pulse_ledger";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pulse_metric_aliases: {
+        Row: {
+          alias_norm: string;
+          created_at: string;
+          fund_id: string | null;
+          id: string;
+          metric_key: string;
+          pulse_company_id: string | null;
+          taught_by: string | null;
+          user_id: string | null;
+        };
+        Insert: {
+          alias_norm: string;
+          created_at?: string;
+          fund_id?: string | null;
+          id?: string;
+          metric_key: string;
+          pulse_company_id?: string | null;
+          taught_by?: string | null;
+          user_id?: string | null;
+        };
+        Update: {
+          alias_norm?: string;
+          created_at?: string;
+          fund_id?: string | null;
+          id?: string;
+          metric_key?: string;
+          pulse_company_id?: string | null;
+          taught_by?: string | null;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pulse_metric_aliases_fund_id_fkey";
+            columns: ["fund_id"];
+            isOneToOne: false;
+            referencedRelation: "funds";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pulse_metric_aliases_pulse_company_id_fkey";
+            columns: ["pulse_company_id"];
+            isOneToOne: false;
+            referencedRelation: "pulse_companies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pulse_metric_aliases_taught_by_fkey";
+            columns: ["taught_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pulse_metric_aliases_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pulse_metrics: {
+        Row: {
+          aliases: Json;
+          created_at: string;
+          delta_review_threshold: number;
+          direction: string;
+          fund_id: string | null;
+          id: string;
+          key: string;
+          kind: string;
+          label: string;
+          retired_at: string | null;
+          status: string;
+          unit: string;
+          updated_at: string;
+          user_id: string | null;
+        };
+        Insert: {
+          aliases?: Json;
+          created_at?: string;
+          delta_review_threshold?: number;
+          direction?: string;
+          fund_id?: string | null;
+          id?: string;
+          key: string;
+          kind?: string;
+          label: string;
+          retired_at?: string | null;
+          status?: string;
+          unit: string;
+          updated_at?: string;
+          user_id?: string | null;
+        };
+        Update: {
+          aliases?: Json;
+          created_at?: string;
+          delta_review_threshold?: number;
+          direction?: string;
+          fund_id?: string | null;
+          id?: string;
+          key?: string;
+          kind?: string;
+          label?: string;
+          retired_at?: string | null;
+          status?: string;
+          unit?: string;
+          updated_at?: string;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pulse_metrics_fund_id_fkey";
+            columns: ["fund_id"];
+            isOneToOne: false;
+            referencedRelation: "funds";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pulse_metrics_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pulse_observations: {
+        Row: {
+          as_of: string | null;
+          confidence: number | null;
+          created_at: string;
+          evidence: string | null;
+          fund_id: string | null;
+          grain: string | null;
+          id: string;
+          metric_key: string;
+          needs_review: boolean;
+          period_end: string | null;
+          period_start: string | null;
+          period_status: string;
+          pulse_company_id: string;
+          review_reason: string | null;
+          reviewed_at: string | null;
+          reviewed_by: string | null;
+          source_ref: string | null;
+          status: string;
+          unit: string | null;
+          update_id: string;
+          updated_at: string;
+          user_id: string | null;
+          value: number | null;
+          votes: Json;
+        };
+        Insert: {
+          as_of?: string | null;
+          confidence?: number | null;
+          created_at?: string;
+          evidence?: string | null;
+          fund_id?: string | null;
+          grain?: string | null;
+          id?: string;
+          metric_key: string;
+          needs_review?: boolean;
+          period_end?: string | null;
+          period_start?: string | null;
+          period_status?: string;
+          pulse_company_id: string;
+          review_reason?: string | null;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          source_ref?: string | null;
+          status?: string;
+          unit?: string | null;
+          update_id: string;
+          updated_at?: string;
+          user_id?: string | null;
+          value?: number | null;
+          votes?: Json;
+        };
+        Update: {
+          as_of?: string | null;
+          confidence?: number | null;
+          created_at?: string;
+          evidence?: string | null;
+          fund_id?: string | null;
+          grain?: string | null;
+          id?: string;
+          metric_key?: string;
+          needs_review?: boolean;
+          period_end?: string | null;
+          period_start?: string | null;
+          period_status?: string;
+          pulse_company_id?: string;
+          review_reason?: string | null;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          source_ref?: string | null;
+          status?: string;
+          unit?: string | null;
+          update_id?: string;
+          updated_at?: string;
+          user_id?: string | null;
+          value?: number | null;
+          votes?: Json;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pulse_observations_fund_id_fkey";
+            columns: ["fund_id"];
+            isOneToOne: false;
+            referencedRelation: "funds";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pulse_observations_pulse_company_id_fkey";
+            columns: ["pulse_company_id"];
+            isOneToOne: false;
+            referencedRelation: "pulse_companies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pulse_observations_reviewed_by_fkey";
+            columns: ["reviewed_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pulse_observations_update_id_fkey";
+            columns: ["update_id"];
+            isOneToOne: false;
+            referencedRelation: "pulse_updates";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pulse_observations_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pulse_update_files: {
+        Row: {
+          bucket: string;
+          content_fingerprint: string;
+          content_length: number | null;
+          content_type: string | null;
+          created_at: string;
+          error: string | null;
+          filename: string | null;
+          id: string;
+          markdown: string | null;
+          parse_job_id: string | null;
+          parse_status: string;
+          storage_path: string | null;
+          structured: Json | null;
+          update_id: string;
+        };
+        Insert: {
+          bucket?: string;
+          content_fingerprint: string;
+          content_length?: number | null;
+          content_type?: string | null;
+          created_at?: string;
+          error?: string | null;
+          filename?: string | null;
+          id?: string;
+          markdown?: string | null;
+          parse_job_id?: string | null;
+          parse_status?: string;
+          storage_path?: string | null;
+          structured?: Json | null;
+          update_id: string;
+        };
+        Update: {
+          bucket?: string;
+          content_fingerprint?: string;
+          content_length?: number | null;
+          content_type?: string | null;
+          created_at?: string;
+          error?: string | null;
+          filename?: string | null;
+          id?: string;
+          markdown?: string | null;
+          parse_job_id?: string | null;
+          parse_status?: string;
+          storage_path?: string | null;
+          structured?: Json | null;
+          update_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pulse_update_files_update_id_fkey";
+            columns: ["update_id"];
+            isOneToOne: false;
+            referencedRelation: "pulse_updates";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pulse_updates: {
+        Row: {
+          as_of: string | null;
+          body_text: string | null;
+          content_fingerprint: string;
+          created_at: string;
+          error: string | null;
+          extraction: Json | null;
+          extraction_attempt_count: number;
+          finished_at: string | null;
+          fund_id: string | null;
+          id: string;
+          message_id: string | null;
+          metrics_snapshot_version: string | null;
+          pulse_company_id: string | null;
+          sender_email: string | null;
+          sender_name: string | null;
+          sightings: Json;
+          source: string;
+          started_at: string | null;
+          status: string;
+          subject: string | null;
+          updated_at: string;
+          user_id: string | null;
+        };
+        Insert: {
+          as_of?: string | null;
+          body_text?: string | null;
+          content_fingerprint: string;
+          created_at?: string;
+          error?: string | null;
+          extraction?: Json | null;
+          extraction_attempt_count?: number;
+          finished_at?: string | null;
+          fund_id?: string | null;
+          id?: string;
+          message_id?: string | null;
+          metrics_snapshot_version?: string | null;
+          pulse_company_id?: string | null;
+          sender_email?: string | null;
+          sender_name?: string | null;
+          sightings?: Json;
+          source?: string;
+          started_at?: string | null;
+          status?: string;
+          subject?: string | null;
+          updated_at?: string;
+          user_id?: string | null;
+        };
+        Update: {
+          as_of?: string | null;
+          body_text?: string | null;
+          content_fingerprint?: string;
+          created_at?: string;
+          error?: string | null;
+          extraction?: Json | null;
+          extraction_attempt_count?: number;
+          finished_at?: string | null;
+          fund_id?: string | null;
+          id?: string;
+          message_id?: string | null;
+          metrics_snapshot_version?: string | null;
+          pulse_company_id?: string | null;
+          sender_email?: string | null;
+          sender_name?: string | null;
+          sightings?: Json;
+          source?: string;
+          started_at?: string | null;
+          status?: string;
+          subject?: string | null;
+          updated_at?: string;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pulse_updates_fund_id_fkey";
+            columns: ["fund_id"];
+            isOneToOne: false;
+            referencedRelation: "funds";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pulse_updates_message_id_fkey";
+            columns: ["message_id"];
+            isOneToOne: false;
+            referencedRelation: "inbound_messages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pulse_updates_pulse_company_id_fkey";
+            columns: ["pulse_company_id"];
+            isOneToOne: false;
+            referencedRelation: "pulse_companies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pulse_updates_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       term_sheet_clauses: {
         Row: {
@@ -1587,6 +2438,24 @@ export type Database = {
           fund_id: string | null;
           id: string;
           localpart: string;
+          purpose: string;
+          user_id: string | null;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "mailboxes";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      ensure_my_updates_mailbox: {
+        Args: never;
+        Returns: {
+          created_at: string;
+          fund_id: string | null;
+          id: string;
+          localpart: string;
+          purpose: string;
           user_id: string | null;
         };
         SetofOptions: {
@@ -1603,6 +2472,24 @@ export type Database = {
           fund_id: string | null;
           id: string;
           localpart: string;
+          purpose: string;
+          user_id: string | null;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "mailboxes";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      get_fund_updates_mailbox: {
+        Args: { p_fund_id: string };
+        Returns: {
+          created_at: string;
+          fund_id: string | null;
+          id: string;
+          localpart: string;
+          purpose: string;
           user_id: string | null;
         };
         SetofOptions: {
@@ -1758,6 +2645,9 @@ export type CompositeTypes<
     : never;
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {
       fund_role: ["viewer", "member", "admin"],

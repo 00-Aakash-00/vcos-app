@@ -37,6 +37,7 @@ Auth and multi-tenant **funds** (organizations) for VCOS_App. Project `vcos`
 | `20260610120000_terms_studio.sql` | Terms Studio: `term_sheets`, `term_sheet_clauses`, `ts_runs`, `ts_run_steps`, `term_simulations`, `private.term_sheet_in_scope` / `ts_run_in_scope`, `generated_documents.kind += 'term_sheet'` |
 | `20260610130000_term_sheet_document.sql` | `term_sheets` gains `storage_path` / `parse_job_id` / `document_markdown` (standalone sheets own their document lifecycle) |
 | `20260611120000_flow_scoring.sql` | Flow v2 thesis-match scoring: `deal_scores` (one per profile, result + run state, content fingerprints), `company_profiles.assigned_to` (manual routing) |
+| `20260612120000_pulse.sql` | Pulse: `mailboxes.purpose` (per-scope `-updates@` addresses), `company_profiles.status += 'in_portfolio'`, and the portfolio tables (`pulse_companies`, metrics/aliases, updates/files, observations, ledger, state, flags, wiki, briefs/pages, chase drafts) |
 
 ## Tables
 
@@ -244,6 +245,51 @@ re-scored in place), serving as BOTH the result and the run state:
 
 **`company_profiles.assigned_to`** — manual routing target (a fund member),
 written through the existing `company_profiles_update` policy.
+
+## Pulse — the portfolio heartbeat (`20260612120000_pulse.sql`)
+
+Founder updates → verified KPI ledger → deterministic flags → cited Monday
+brief. Built-in metrics live in code (`src/lib/pulse/metrics.ts`); the DB holds
+fund customs and taught aliases.
+
+- **`mailboxes.purpose`** (`deals|updates`): each scope now owns TWO addresses.
+  Updates localpart = deals base + `-updates` (`aharish-updates`,
+  `acme-ventures-updates`), minted lazily via `ensure_my_updates_mailbox()` /
+  `get_fund_updates_mailbox(fund_id)` (same `private.claim_mailbox` machinery,
+  now purpose-aware). Webhook routing branches on purpose — deterministic
+  string work, never a classifier.
+- **`company_profiles.status += 'in_portfolio'`** — terminal promotion state;
+  promoted profiles leave Flow scoring and deal routing.
+- **`pulse_companies`** — one row per tracked portfolio company (scope pair,
+  optional `company_profile_id` provenance, `founder_emails` jsonb as the
+  deterministic routing key, cadence + `cadence_due_days` info-rights window).
+  `private.pulse_company_in_scope()` is the child-table scope check.
+- **`pulse_metrics`** / **`pulse_metric_aliases`** — fund custom metrics
+  (retire never deletes) and partner-taught aliases (company-scoped beats
+  fund-scoped beats built-ins; `nulls not distinct` unique).
+- **`pulse_updates`** — one row per founder update: run state + result (the
+  `deal_scores` doctrine), `content_fingerprint` per-scope unique (a second
+  forward lands in `sightings`, minting nothing), `started_at` fence,
+  `extraction_attempt_count` capped in code → `extraction_stuck`. Null
+  `pulse_company_id` = unassigned (partner attributes on /pulse).
+  **`pulse_update_files`** — manual/backfill uploads (bucket `pulse-updates`);
+  email attachments stay in `inbound_attachments`.
+- **`pulse_observations`** — Cell-shaped extraction results, append-only;
+  the review queue is `needs_review and reviewed_at is null`.
+- **`pulse_ledger`** — the confirmed series, append-only with
+  `supersedes_entry_id` restatement chains; `entered_by` = `'auto'` (strict
+  policy) or the confirming user. "What we knew when" = filter on `entered_at`.
+- **`pulse_company_state`** — E2B computation cache (`computed`,
+  `brief_audit_ref` display-rounded numeral-audit reference,
+  `ledger_fingerprint` no-op guard). **`pulse_flags`** — pure-code rule engine
+  output (open-flag fingerprint dedupe). **`pulse_company_wiki`** — the
+  clarity wiki pattern. **`pulse_briefs`** / **`pulse_brief_pages`** — one per
+  scope per ISO Monday (unique = cron idempotency), fence-claimed pages with
+  `citation_audit`. **`pulse_chase_drafts`** — copy-only nudges (no send code
+  exists; `is_sent_draft`/`sent_at` make any future send an auditable change).
+- RLS: client SELECT only on everything, scoped via the pair /
+  `private.pulse_company_in_scope` / `private.pulse_update_in_scope`; all
+  writes are service-role inside scope-checked actions/workers.
 
 ## Regenerating types
 

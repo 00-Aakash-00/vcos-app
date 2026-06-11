@@ -7,6 +7,7 @@ import { getClarityDocuments } from "@/lib/clarity/documents/queries";
 import { getValuations } from "@/lib/clarity/valuation/queries";
 import { getCompanyWiki } from "@/lib/clarity/wiki/queries";
 import { getDiligenceDeal } from "@/lib/inbound/deals";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   title: "Investment · Clarity",
@@ -18,13 +19,16 @@ export default async function InvestmentPage({ params }: { params: Promise<{ id:
   const deal = await getDiligenceDeal(id);
   if (!deal) notFound();
 
-  const [progress, documents, valuations, generatedDocs, wiki] = await Promise.all([
-    getDdProgress(id),
-    getClarityDocuments(id, deal.messageId),
-    getValuations(id),
-    getGeneratedDocuments(id),
-    getCompanyWiki(id),
-  ]);
+  const supabase = await createClient();
+  const [progress, documents, valuations, generatedDocs, wiki, { data: pulseCompany }] =
+    await Promise.all([
+      getDdProgress(id),
+      getClarityDocuments(id, deal.messageId),
+      getValuations(id),
+      getGeneratedDocuments(id),
+      getCompanyWiki(id),
+      supabase.from("pulse_companies").select("id").eq("company_profile_id", id).maybeSingle(),
+    ]);
 
   return (
     <InvestmentView
@@ -34,6 +38,7 @@ export default async function InvestmentPage({ params }: { params: Promise<{ id:
       valuations={valuations}
       generatedDocs={generatedDocs}
       wiki={wiki}
+      pulseCompanyId={pulseCompany?.id ?? null}
     />
   );
 }

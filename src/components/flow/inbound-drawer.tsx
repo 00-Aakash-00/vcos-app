@@ -18,6 +18,7 @@ import {
 } from "@/lib/inbound/deal-actions";
 import type { InboundAttachmentRef, InboundDeal } from "@/lib/inbound/deals";
 import type { Cell, CompanyProfileCells } from "@/lib/inbound/types";
+import { fileMessageInPulse } from "@/lib/pulse/actions";
 import { type AssignableMember, FitPanel } from "./fit-panel";
 import {
   cellEditValue,
@@ -517,6 +518,21 @@ export function InboundDrawer({
                   </div>
                 ) : (
                   <div className="mt-auto flex shrink-0 flex-col gap-2 border-t border-dashed border-black/25 px-5 py-4 sm:flex-row">
+                    {deal.messageId ? (
+                      <button
+                        type="button"
+                        disabled={pending}
+                        onClick={() =>
+                          run("Filed in Pulse as a founder update", () =>
+                            fileMessageInPulse(deal.messageId as string),
+                          )
+                        }
+                        className="inline-flex h-11 items-center justify-center rounded-md border border-transparent bg-transparent px-3 text-xs font-medium text-black/55 transition-[transform,background-color,color] hover:bg-black/5 hover:text-black active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 sm:order-last"
+                        title="This email is a portfolio update, not a pitch. File it in Pulse; the deal stays here."
+                      >
+                        File in Pulse
+                      </button>
+                    ) : null}
                     {!inDiligence ? (
                       <button
                         type="button"
