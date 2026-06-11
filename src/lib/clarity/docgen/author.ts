@@ -6,7 +6,7 @@
 import { generateDeepText } from "@/lib/ai/sdk";
 import { cleanDashes, sanitizeModelText } from "@/lib/clarity/text";
 
-export type DocKind = "memo" | "mou" | "loi";
+export type DocKind = "memo" | "mou" | "loi" | "term_sheet";
 
 interface DocSpec {
   title: string;
@@ -28,6 +28,13 @@ const DOC_SPECS: Record<DocKind, DocSpec> = {
       "You are venture-investor's counsel drafting a NON-BINDING Memorandum of Understanding for a proposed investment. Use correct deal vocabulary (instrument: SAFE, convertible note, or priced equity; valuation cap; discount; pre and post-money; ownership; pro-rata; no-shop/exclusivity; confidentiality; conditions precedent including due diligence; governing law). Make explicit that it is non-binding except the specified sections (exclusivity and confidentiality). Write in plain, active voice. Never use em dashes.",
     structure:
       "Use these sections as ## headings: Parties; Background; Proposed Investment (amount, instrument, valuation, ownership); Key Terms; Conditions Precedent; Exclusivity and No-Shop; Confidentiality; Non-Binding Effect; Term and Expiration; Governing Law; Signatures (with a signature block for each party).",
+  },
+  term_sheet: {
+    title: "Term Sheet",
+    system:
+      "You are venture-investor's counsel drafting a NON-BINDING term sheet for a priced equity financing. The deal terms are FIXED and provided as a clause table: transcribe every provided value exactly; do not change, add, or omit any term. Use correct deal vocabulary. Make explicit that the term sheet is non-binding except the exclusivity and expenses sections. Write in plain, active voice. Never use em dashes.",
+    structure:
+      "Use these sections as ## headings: Offering Terms (investor, amount, valuation, security); Charter Provisions (dividends, liquidation preference, participation, anti-dilution, redemption); Capitalization (option pool and timing); Governance (board composition, protective provisions, drag-along); Founder Matters (vesting, acceleration, co-sale); Investor Rights (pro-rata, registration rights, information rights); Other Matters (exclusivity/no-shop, expenses, conditions to closing). Include a Markdown table summarizing the key economic terms, and end with: This term sheet is a DRAFT, non-binding except as stated, prepared for negotiation purposes.",
   },
   loi: {
     title: "Letter of Intent",

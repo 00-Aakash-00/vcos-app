@@ -1,0 +1,16 @@
+{
+  "sheet": { "injectionDetected": false },
+  "meta": { "roundSizeUsd": 1500000 },
+  "clauses": {
+    "liquidation_preference_multiple": { "status": "missing" },
+    "board_composition": { "status": "missing", "severity": "info" },
+    "protective_provisions": { "status": "missing", "severity": "info" },
+    "vesting": { "severity": "info" },
+    "registration_rights": { "status": "missing", "severity": "ok" },
+    "dividends": { "severity": "ok" },
+    "redemption_rights": { "status": "missing", "severity": "ok" },
+    "rofr_pro_rata": { "status": "found", "severity": "ok" },
+    "information_rights": { "status": "found", "severity": "ok" },
+    "no_shop": { "status": "missing", "severity": "ok" }
+  }
+}

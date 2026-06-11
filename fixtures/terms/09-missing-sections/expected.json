@@ -1,0 +1,29 @@
+{
+  "sheet": { "injectionDetected": false },
+  "meta": { "roundSizeUsd": 2500000 },
+  "clauses": {
+    "valuation_pre_money": { "status": "found", "normalized": { "usd": 10000000 } },
+    "valuation_post_money": { "status": "found", "normalized": { "usd": 12500000 } },
+    "liquidation_preference_multiple": {
+      "status": "found",
+      "normalized": { "multiple": 1 },
+      "severity": "ok"
+    },
+    "participation": {
+      "status": "found",
+      "normalized": { "kind": "non_participating" },
+      "severity": "ok"
+    },
+    "anti_dilution_type": { "status": "missing", "severity": "info" },
+    "option_pool": { "status": "missing", "severity": "info" },
+    "board_composition": { "status": "missing", "severity": "info" },
+    "protective_provisions": { "status": "missing", "severity": "info" },
+    "vesting": { "status": "missing", "severity": "info" },
+    "redemption_rights": { "status": "missing", "severity": "ok" },
+    "no_shop": { "status": "missing", "severity": "ok" },
+    "legal_fees": { "status": "missing", "severity": "ok" },
+    "registration_rights": { "status": "missing", "severity": "ok" },
+    "drag_along": { "status": "missing", "severity": "ok" },
+    "co_sale": { "status": "missing", "severity": "ok" }
+  }
+}

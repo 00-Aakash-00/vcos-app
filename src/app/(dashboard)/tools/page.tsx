@@ -14,7 +14,7 @@ export default function ToolsPage() {
       tagline="Fund admin utilities, consolidated."
       body="Memos, data rooms, and exports. The utility belt. Landing soon."
       icon={Wrench}
-      figure="005"
+      figure="006"
     />
   );
 }

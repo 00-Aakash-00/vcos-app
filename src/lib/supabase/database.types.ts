@@ -6,31 +6,6 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "14.5";
   };
-  graphql_public: {
-    Tables: {
-      [_ in never]: never;
-    };
-    Views: {
-      [_ in never]: never;
-    };
-    Functions: {
-      graphql: {
-        Args: {
-          extensions?: Json;
-          operationName?: string;
-          query?: string;
-          variables?: Json;
-        };
-        Returns: Json;
-      };
-    };
-    Enums: {
-      [_ in never]: never;
-    };
-    CompositeTypes: {
-      [_ in never]: never;
-    };
-  };
   public: {
     Tables: {
       api_keys: {
@@ -980,6 +955,238 @@ export type Database = {
         };
         Relationships: [];
       };
+      term_sheet_clauses: {
+        Row: {
+          cell: Json;
+          clause_group: string;
+          clause_key: string;
+          created_at: string;
+          explanation: string | null;
+          id: string;
+          needs_review: boolean;
+          normalized: Json | null;
+          rationale: string | null;
+          severity: string;
+          term_sheet_id: string;
+          updated_at: string;
+          walk_away: boolean;
+        };
+        Insert: {
+          cell?: Json;
+          clause_group: string;
+          clause_key: string;
+          created_at?: string;
+          explanation?: string | null;
+          id?: string;
+          needs_review?: boolean;
+          normalized?: Json | null;
+          rationale?: string | null;
+          severity?: string;
+          term_sheet_id: string;
+          updated_at?: string;
+          walk_away?: boolean;
+        };
+        Update: {
+          cell?: Json;
+          clause_group?: string;
+          clause_key?: string;
+          created_at?: string;
+          explanation?: string | null;
+          id?: string;
+          needs_review?: boolean;
+          normalized?: Json | null;
+          rationale?: string | null;
+          severity?: string;
+          term_sheet_id?: string;
+          updated_at?: string;
+          walk_away?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "term_sheet_clauses_term_sheet_id_fkey";
+            columns: ["term_sheet_id"];
+            isOneToOne: false;
+            referencedRelation: "term_sheets";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      term_sheets: {
+        Row: {
+          clarity_document_id: string | null;
+          company_profile_id: string | null;
+          counter_to_term_sheet_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          document_markdown: string | null;
+          error: string | null;
+          fund_id: string | null;
+          generated_document_id: string | null;
+          id: string;
+          injection_detected: boolean;
+          norms_version: string | null;
+          parse_job_id: string | null;
+          side: string;
+          source: string;
+          status: string;
+          storage_path: string | null;
+          summary: Json;
+          title: string | null;
+          updated_at: string;
+          user_id: string | null;
+        };
+        Insert: {
+          clarity_document_id?: string | null;
+          company_profile_id?: string | null;
+          counter_to_term_sheet_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          document_markdown?: string | null;
+          error?: string | null;
+          fund_id?: string | null;
+          generated_document_id?: string | null;
+          id?: string;
+          injection_detected?: boolean;
+          norms_version?: string | null;
+          parse_job_id?: string | null;
+          side?: string;
+          source?: string;
+          status?: string;
+          storage_path?: string | null;
+          summary?: Json;
+          title?: string | null;
+          updated_at?: string;
+          user_id?: string | null;
+        };
+        Update: {
+          clarity_document_id?: string | null;
+          company_profile_id?: string | null;
+          counter_to_term_sheet_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          document_markdown?: string | null;
+          error?: string | null;
+          fund_id?: string | null;
+          generated_document_id?: string | null;
+          id?: string;
+          injection_detected?: boolean;
+          norms_version?: string | null;
+          parse_job_id?: string | null;
+          side?: string;
+          source?: string;
+          status?: string;
+          storage_path?: string | null;
+          summary?: Json;
+          title?: string | null;
+          updated_at?: string;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "term_sheets_clarity_document_id_fkey";
+            columns: ["clarity_document_id"];
+            isOneToOne: false;
+            referencedRelation: "clarity_documents";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "term_sheets_company_profile_id_fkey";
+            columns: ["company_profile_id"];
+            isOneToOne: false;
+            referencedRelation: "company_profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "term_sheets_counter_to_term_sheet_id_fkey";
+            columns: ["counter_to_term_sheet_id"];
+            isOneToOne: false;
+            referencedRelation: "term_sheets";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "term_sheets_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "term_sheets_fund_id_fkey";
+            columns: ["fund_id"];
+            isOneToOne: false;
+            referencedRelation: "funds";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "term_sheets_generated_document_id_fkey";
+            columns: ["generated_document_id"];
+            isOneToOne: false;
+            referencedRelation: "generated_documents";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "term_sheets_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      term_simulations: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          error: string | null;
+          id: string;
+          inputs: Json;
+          kind: string;
+          narrative_templates: Json;
+          outputs: Json;
+          term_sheet_id: string;
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          error?: string | null;
+          id?: string;
+          inputs?: Json;
+          kind: string;
+          narrative_templates?: Json;
+          outputs?: Json;
+          term_sheet_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          error?: string | null;
+          id?: string;
+          inputs?: Json;
+          kind?: string;
+          narrative_templates?: Json;
+          outputs?: Json;
+          term_sheet_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "term_simulations_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "term_simulations_term_sheet_id_fkey";
+            columns: ["term_sheet_id"];
+            isOneToOne: false;
+            referencedRelation: "term_sheets";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       theses: {
         Row: {
           created_at: string;
@@ -1037,6 +1244,128 @@ export type Database = {
             columns: ["user_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      ts_run_steps: {
+        Row: {
+          created_at: string;
+          error: string | null;
+          findings: Json;
+          finished_at: string | null;
+          id: string;
+          run_id: string;
+          started_at: string | null;
+          status: string;
+          step: string;
+          summary: string | null;
+          title: string | null;
+          tokens: number | null;
+          tool_log: Json;
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          error?: string | null;
+          findings?: Json;
+          finished_at?: string | null;
+          id?: string;
+          run_id: string;
+          started_at?: string | null;
+          status?: string;
+          step: string;
+          summary?: string | null;
+          title?: string | null;
+          tokens?: number | null;
+          tool_log?: Json;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          error?: string | null;
+          findings?: Json;
+          finished_at?: string | null;
+          id?: string;
+          run_id?: string;
+          started_at?: string | null;
+          status?: string;
+          step?: string;
+          summary?: string | null;
+          title?: string | null;
+          tokens?: number | null;
+          tool_log?: Json;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ts_run_steps_run_id_fkey";
+            columns: ["run_id"];
+            isOneToOne: false;
+            referencedRelation: "ts_runs";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      ts_runs: {
+        Row: {
+          config: Json;
+          created_at: string;
+          created_by: string | null;
+          error: string | null;
+          finished_at: string | null;
+          id: string;
+          kind: string;
+          model: string | null;
+          report: Json | null;
+          started_at: string | null;
+          status: string;
+          term_sheet_id: string;
+          updated_at: string;
+        };
+        Insert: {
+          config?: Json;
+          created_at?: string;
+          created_by?: string | null;
+          error?: string | null;
+          finished_at?: string | null;
+          id?: string;
+          kind: string;
+          model?: string | null;
+          report?: Json | null;
+          started_at?: string | null;
+          status?: string;
+          term_sheet_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          config?: Json;
+          created_at?: string;
+          created_by?: string | null;
+          error?: string | null;
+          finished_at?: string | null;
+          id?: string;
+          kind?: string;
+          model?: string | null;
+          report?: Json | null;
+          started_at?: string | null;
+          status?: string;
+          term_sheet_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ts_runs_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ts_runs_term_sheet_id_fkey";
+            columns: ["term_sheet_id"];
+            isOneToOne: false;
+            referencedRelation: "term_sheets";
             referencedColumns: ["id"];
           },
         ];
@@ -1309,9 +1638,6 @@ export type CompositeTypes<
     : never;
 
 export const Constants = {
-  graphql_public: {
-    Enums: {},
-  },
   public: {
     Enums: {
       fund_role: ["viewer", "member", "admin"],

@@ -33,6 +33,9 @@ Auth and multi-tenant **funds** (organizations) for VCOS_App. Project `vcos`
 | `20260531120000_inbound.sql` | Inbound mailboxes + AI pitch extraction (see "Inbound" below) |
 | `20260531130000_intake.sql` | Intake `source` (email/manual/website/api) on messages + profiles; `api_keys` (public intake) |
 | `20260601120000_company_profiles_unique_message.sql` | Partial unique index on `company_profiles(message_id)` — one profile per inbound message (idempotency at the DB layer) |
+| `20260610110000_inbound_message_idempotency.sql` | Partial unique index on `inbound_messages(svix_id)` — message-level idempotency backstop for the webhook's marker-rollback path |
+| `20260610120000_terms_studio.sql` | Terms Studio: `term_sheets`, `term_sheet_clauses`, `ts_runs`, `ts_run_steps`, `term_simulations`, `private.term_sheet_in_scope` / `ts_run_in_scope`, `generated_documents.kind += 'term_sheet'` |
+| `20260610130000_term_sheet_document.sql` | `term_sheets` gains `storage_path` / `parse_job_id` / `document_markdown` (standalone sheets own their document lifecycle) |
 
 ## Tables
 
@@ -190,6 +193,33 @@ same parse → extract pipeline.
   / your funds' keys; create personal keys for yourself or fund keys as a member+;
   revoke = UPDATE `revoked_at`. The public `POST /api/intake` endpoint hashes the
   presented key and resolves the scope via the service client.
+
+## Terms Studio (`20260610120000_terms_studio.sql` + `..130000`)
+
+Deal execution: term-sheet analysis, economics simulation, counter drafting, and
+negotiation playbooks. A **`term_sheets`** row carries its own exactly-one-scope
+pair (`user_id` XOR `fund_id`) so standalone sheets work without a deal; nullable
+`company_profile_id` links one to an investment, and `counter_to_term_sheet_id`
+links a drafted counter (`side='issued'`) to the sheet it answers. The document
+lives on the sheet (`document_markdown` for paste/draft; `storage_path` +
+`parse_job_id` for uploads, completed by `/api/cron/terms`) or via
+`clarity_document_id` for data-room sheets.
+
+- **`term_sheet_clauses`** — one row per taxonomy clause (25 ids, CHECK-enforced):
+  the verified Cell (verbatim-evidence contract), code-normalized value,
+  DETERMINISTIC `severity` (`ok|info|caution|red_flag`, from `src/lib/terms/norms.ts`
+  `assess()`, never the model), `walk_away`, plain-English `explanation`
+  (analysis) / `rationale` (drafting), `needs_review`.
+- **`ts_runs`** / **`ts_run_steps`** — resumable runs (`analysis|draft|playbook`)
+  with per-stage step rows (the `dd_runs` conventions, plus the atomic fenced
+  claim in `src/lib/terms/orchestrate.ts`). Partial unique on active
+  `(term_sheet_id, kind)`.
+- **`term_simulations`** — one row per sheet per kind (`waterfall_grid` /
+  `dilution_cascade`): the full precomputed E2B grid (16 toggle combos x exit
+  ladder) the simulator scrubs client-side; `narrative_templates` are code-built
+  sentences from the Python outputs.
+- RLS: client SELECT only, scoped via the pair / `private.term_sheet_in_scope` /
+  `private.ts_run_in_scope`; all writes are service-role.
 
 ## Regenerating types
 

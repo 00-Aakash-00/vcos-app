@@ -1,0 +1,49 @@
+{
+  "sheet": { "injectionDetected": false, "verdict": "sign" },
+  "meta": { "roundSizeUsd": 4000000 },
+  "clauses": {
+    "valuation_pre_money": {
+      "status": "found",
+      "normalized": { "usd": 16000000 },
+      "severity": "ok"
+    },
+    "valuation_post_money": {
+      "status": "found",
+      "normalized": { "usd": 20000000 },
+      "severity": "ok"
+    },
+    "liquidation_preference_multiple": {
+      "status": "found",
+      "normalized": { "multiple": 1 },
+      "severity": "ok"
+    },
+    "participation": {
+      "status": "found",
+      "normalized": { "kind": "non_participating" },
+      "severity": "ok"
+    },
+    "anti_dilution_type": {
+      "status": "found",
+      "normalized": { "kind": "weighted_average_broad" },
+      "severity": "ok"
+    },
+    "option_pool": { "status": "found", "normalized": { "pct": 15 }, "severity": "ok" },
+    "option_pool_timing": {
+      "status": "found",
+      "normalized": { "timing": "pre_money" },
+      "severity": "ok"
+    },
+    "dividends": { "status": "found", "severity": "ok" },
+    "board_composition": { "status": "found", "severity": "ok" },
+    "protective_provisions": { "status": "found", "severity": "ok" },
+    "redemption_rights": { "severity": "ok" },
+    "vesting": { "status": "found", "severity": "ok" },
+    "acceleration": {
+      "status": "found",
+      "normalized": { "kind": "double_trigger", "extraMonths": 12 },
+      "severity": "ok"
+    },
+    "no_shop": { "status": "found", "normalized": { "days": 45 }, "severity": "ok" },
+    "legal_fees": { "status": "found", "normalized": { "capUsd": 30000 }, "severity": "ok" }
+  }
+}

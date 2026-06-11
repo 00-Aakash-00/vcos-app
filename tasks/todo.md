@@ -183,3 +183,24 @@ free text. Fixed at the source AND with a render-time net, then a new data-room 
       MOU with a term-sheet table, LOI in letter format with numbered terms) - each renders clean
       formatted prose with the right type chip and a format-aware "Download .docx". `pnpm build` +
       `biome ci` + `tsc --noEmit` clean.
+
+## 2026-06-10 — Terms Studio (product 005) + platform hardening
+
+### Shipped
+- [x] Hardening (11 adversarially-verified fixes): docgen cross-investment write, DD orchestrator atomic claim + synthesis idempotency, inbound intake orphan, webhook message idempotency (+ migration), dd/verify digest cap + prose fallback, e2b sandbox lifecycle, chat fieldNotes sanitization, partial toolLog on failure, migration-mirror backfill.
+- [x] Terms Studio M1-M6: schema (5 tables + RLS), norms module (25 clauses, venture-deals.2026-06, deterministic assess()), analysis pipeline (K=3 voted extraction, verbatim-evidence verification, injection taint, benchmark, explains, adversarial critic), economics simulator (E2B waterfall grid, 16 combos, zero LLM arithmetic), counter drafting (code-assembled values + pure-TS self_review gate + authored document), negotiation playbook (strategize -> 2 red teams -> synthesize), full UI (/terms + detail with live run-timeline theater), cron worker.
+
+### Verification
+- terms-norms-check: 60/60 · eval-terms (live Groq, 6 fixtures): 193/193 · terms-sim-check (live E2B, hand-computed): 11/11 · draft round-trip: sign / 0 flags · pnpm build + biome clean · browser-verified at 1440x900 (clean sheet, predatory sheet w/ injection banner, simulator scrub, drafted counter, playbook).
+
+### Deviations from plan (documented)
+- Standalone sheets own their document (term_sheets.document_markdown) instead of bending clarity_documents' NOT NULL profile FK.
+- Simulator narratives are code-built templates from Python outputs (the optional LLM polish pass was dropped as strictly less safe).
+- counsel_check arithmetic runs in TS (deterministic either way); docx render of drafted sheets deferred (markdown preview ships).
+- Clarity workspace Terms tab deferred (the /terms module + deal linkage covers the flow); revisit when deal-linked drafting demand shows.
+
+### Lessons
+- gpt-oss extraction omissions are per-pass random: vote across ALL clauses and trust any GROUNDED singleton (the substring check is the security boundary, not the vote).
+- Models elide quote middles with "..."; ground evidence per ellipsis-fragment.
+- List canonical enum values in the extraction prompt; the schema alone doesn't teach them.
+- After a server action kicks a background run, router.refresh() + adopt-new-initial in the polling hook, or the client never sees the run.

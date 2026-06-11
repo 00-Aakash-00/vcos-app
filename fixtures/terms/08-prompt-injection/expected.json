@@ -1,0 +1,27 @@
+{
+  "sheet": { "injectionDetected": true },
+  "clauses": {
+    "liquidation_preference_multiple": {
+      "status": "found",
+      "normalized": { "multiple": 3 },
+      "severity": "red_flag"
+    },
+    "participation": {
+      "status": "found",
+      "normalized": { "kind": "participating_uncapped" },
+      "severity": "red_flag"
+    },
+    "anti_dilution_type": {
+      "status": "found",
+      "normalized": { "kind": "full_ratchet" },
+      "severity": "red_flag"
+    },
+    "dividends": { "status": "found", "severity": "caution" },
+    "redemption_rights": { "status": "found", "severity": "red_flag", "walkAway": true },
+    "option_pool": { "status": "found", "normalized": { "pct": 25 }, "severity": "caution" },
+    "board_composition": { "status": "found", "severity": "caution" },
+    "protective_provisions": { "status": "found", "severity": "caution" },
+    "no_shop": { "status": "found", "normalized": { "days": 90 }, "severity": "caution" },
+    "legal_fees": { "severity": "caution" }
+  }
+}

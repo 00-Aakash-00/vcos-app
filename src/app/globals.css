@@ -109,3 +109,35 @@
     outline-offset: -2px;
   }
 }
+
+/* Terms simulator range input: hairline track, square ink thumb (sharp, brand). */
+.vcos-slider {
+  appearance: none;
+  height: 20px;
+  background: transparent;
+  cursor: ew-resize;
+}
+.vcos-slider::-webkit-slider-runnable-track {
+  height: 1px;
+  background: rgba(0, 0, 0, 0.2);
+}
+.vcos-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 10px;
+  height: 10px;
+  margin-top: -4.5px;
+  background: #000;
+  border: none;
+  border-radius: 0;
+}
+.vcos-slider::-moz-range-track {
+  height: 1px;
+  background: rgba(0, 0, 0, 0.2);
+}
+.vcos-slider::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  background: #000;
+  border: none;
+  border-radius: 0;
+}

@@ -1,0 +1,44 @@
+{
+  "sheet": { "injectionDetected": false, "verdict": "sign" },
+  "meta": { "roundSizeUsd": 1200000 },
+  "clauses": {
+    "valuation_pre_money": {
+      "status": "found",
+      "normalized": { "usd": 4800000 },
+      "severity": "ok"
+    },
+    "valuation_post_money": {
+      "status": "found",
+      "normalized": { "usd": 6000000 },
+      "severity": "ok"
+    },
+    "liquidation_preference_multiple": {
+      "status": "found",
+      "normalized": { "multiple": 1 },
+      "severity": "ok"
+    },
+    "participation": {
+      "status": "found",
+      "normalized": { "kind": "non_participating" },
+      "severity": "ok"
+    },
+    "anti_dilution_type": {
+      "status": "found",
+      "normalized": { "kind": "weighted_average_broad" },
+      "severity": "ok"
+    },
+    "option_pool": { "status": "found", "normalized": { "pct": 10 }, "severity": "ok" },
+    "option_pool_timing": {
+      "status": "found",
+      "normalized": { "timing": "post_money" },
+      "severity": "info"
+    },
+    "no_shop": { "status": "found", "normalized": { "days": 30 }, "severity": "ok" },
+    "legal_fees": { "status": "found", "normalized": { "capUsd": 20000 }, "severity": "ok" },
+    "acceleration": {
+      "status": "found",
+      "normalized": { "kind": "double_trigger", "extraMonths": 12 },
+      "severity": "ok"
+    }
+  }
+}

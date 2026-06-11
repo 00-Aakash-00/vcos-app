@@ -1,4 +1,12 @@
-import { Inbox, LayoutDashboard, type LucideIcon, ScanSearch, Wallet, Wrench } from "lucide-react";
+import {
+  FileSignature,
+  Inbox,
+  LayoutDashboard,
+  type LucideIcon,
+  ScanSearch,
+  Wallet,
+  Wrench,
+} from "lucide-react";
 
 export interface NavItem {
   href: string;
@@ -38,6 +46,13 @@ export const PRODUCTS: NavItem[] = [
     icon: LayoutDashboard,
     figure: "004",
   },
+  {
+    href: "/terms",
+    label: "Terms",
+    tagline: "From conviction to close.",
+    icon: FileSignature,
+    figure: "005",
+  },
 ];
 
 export const TOOLS: NavItem[] = [
@@ -46,7 +61,7 @@ export const TOOLS: NavItem[] = [
     label: "Tools",
     tagline: "Fund admin utilities, consolidated.",
     icon: Wrench,
-    figure: "005",
+    figure: "006",
   },
 ];
 
