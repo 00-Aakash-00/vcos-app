@@ -306,5 +306,19 @@ export async function processIntakeNow(messageId: string): Promise<void> {
   if ((pending ?? 0) > 0) return;
 
   await db.from("inbound_messages").update({ status: "parsed" }).eq("id", messageId);
-  await extractCompanyProfile(messageId);
+  // This runs inside after() on the inline path, where a thrown error would vanish
+  // silently and leave the message stranded at "parsed" with no profile. Mark it
+  // failed (cron-visible, re-runnable) and log loudly instead.
+  try {
+    await extractCompanyProfile(messageId);
+  } catch (e) {
+    console.error(`[intake] inline extraction failed for message ${messageId}:`, e);
+    await db
+      .from("inbound_messages")
+      .update({
+        status: "failed",
+        error: e instanceof Error ? e.message : String(e),
+      })
+      .eq("id", messageId);
+  }
 }

@@ -197,10 +197,13 @@ export async function iterateDocument(
   const auth = await authorize(companyProfileId);
   if (!auth.ok) return auth;
   const svc = createServiceClient();
+  // Scope the service-role fetch to the authorized investment: without this, any
+  // documentId would be writable cross-investment (the service client bypasses RLS).
   const { data: doc } = await svc
     .from("generated_documents")
     .select("kind, content, version")
     .eq("id", documentId)
+    .eq("company_profile_id", companyProfileId)
     .maybeSingle();
   if (!doc) return { ok: false, error: "Document not found." };
   const prior = (doc.content as { markdown?: string } | null)?.markdown ?? "";

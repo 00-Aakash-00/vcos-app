@@ -94,9 +94,17 @@ async function runOneWorkstream(
   } catch (e) {
     console.error(`[dd] workstream ${ws.key} failed:`, e);
     if (stepId) {
+      // Preserve the partial evidence trail when the subagent attached it to the
+      // error, so a failed step still shows which tools ran before it died.
+      const partialLog = (e as { toolLog?: unknown }).toolLog;
       await svc
         .from("dd_run_steps")
-        .update({ status: "failed", error: errMsg(e), finished_at: new Date().toISOString() })
+        .update({
+          status: "failed",
+          error: errMsg(e),
+          ...(Array.isArray(partialLog) ? { tool_log: partialLog as Json } : {}),
+          finished_at: new Date().toISOString(),
+        })
         .eq("id", stepId);
     }
     return null;
@@ -116,6 +124,25 @@ export async function runDueDiligence(runId: string): Promise<void> {
   if (!run) return;
   if (run.status === "succeeded" || run.status === "canceled") return;
 
+  // Atomically claim the run: only one invocation may own it. Claimable states are
+  // queued/failed, or a 'running' run whose owner went stale (crashed invocation).
+  // Postgres re-checks the WHERE on the locked row, so a concurrent second kick
+  // matches zero rows and bails instead of double-running the workstreams.
+  // claimStamp doubles as a fencing token: every later terminal write is conditioned
+  // on started_at still being OUR stamp, so a stale invocation that was taken over
+  // can never overwrite the new owner's report.
+  const claimStamp = new Date().toISOString();
+  const stuckBefore = new Date(Date.now() - STUCK_AFTER_MS).toISOString();
+  const { data: claimed } = await svc
+    .from("dd_runs")
+    .update({ status: "running", started_at: claimStamp, error: null })
+    .eq("id", runId)
+    .or(
+      `status.in.(queued,failed),and(status.eq.running,started_at.lt."${stuckBefore}"),and(status.eq.running,started_at.is.null)`,
+    )
+    .select("id");
+  if (!claimed?.length) return;
+
   const ctx = await loadRunContext(runId);
   if (!ctx) {
     await svc
@@ -125,14 +152,10 @@ export async function runDueDiligence(runId: string): Promise<void> {
         error: "Investment not found.",
         finished_at: new Date().toISOString(),
       })
-      .eq("id", runId);
+      .eq("id", runId)
+      .eq("started_at", claimStamp);
     return;
   }
-
-  await svc
-    .from("dd_runs")
-    .update({ status: "running", started_at: new Date().toISOString() })
-    .eq("id", runId);
 
   const { data: existingSteps } = await svc
     .from("dd_run_steps")
@@ -158,23 +181,51 @@ export async function runDueDiligence(runId: string): Promise<void> {
         error: "All workstreams failed.",
         finished_at: new Date().toISOString(),
       })
-      .eq("id", runId);
+      .eq("id", runId)
+      .eq("started_at", claimStamp);
     return;
   }
 
   try {
-    const report = await synthesizeReport({
-      companyContext: ctx.companyContext,
-      stage: ctx.stage,
-      results: ok,
-    });
+    // Synthesis idempotency: a prior invocation may have synthesized and persisted
+    // the report but crashed before the final status write. Reuse it rather than
+    // paying for synthesis again.
+    const { data: priorRun } = await svc
+      .from("dd_runs")
+      .select("report")
+      .eq("id", runId)
+      .maybeSingle();
+    let stored = (priorRun?.report ?? null) as
+      | (Record<string, unknown> & {
+          verification?: unknown;
+        })
+      | null;
+
+    if (!stored) {
+      const report = await synthesizeReport({
+        companyContext: ctx.companyContext,
+        stage: ctx.stage,
+        results: ok,
+      });
+      stored = report as unknown as Record<string, unknown>;
+      // Persist immediately (fenced) so a crash between here and the final status
+      // write cannot lose the memo or force a re-synthesis on retry.
+      await svc
+        .from("dd_runs")
+        .update({ report: stored as unknown as Json })
+        .eq("id", runId)
+        .eq("started_at", claimStamp);
+    }
+
     // Adversarial verification pass (independent skeptic). Best-effort: a failure
-    // here must not lose the memo.
-    const verification = await verifyFindings({
-      companyContext: ctx.companyContext,
-      results: ok,
-    }).catch(() => null);
-    const stored = verification ? { ...report, verification } : report;
+    // here must not lose the memo. Skipped when a reused report already carries one.
+    if (!stored.verification) {
+      const verification = await verifyFindings({
+        companyContext: ctx.companyContext,
+        results: ok,
+      }).catch(() => null);
+      if (verification) stored = { ...stored, verification };
+    }
     await svc
       .from("dd_runs")
       .update({
@@ -182,7 +233,8 @@ export async function runDueDiligence(runId: string): Promise<void> {
         report: stored as unknown as Json,
         finished_at: new Date().toISOString(),
       })
-      .eq("id", runId);
+      .eq("id", runId)
+      .eq("started_at", claimStamp);
   } catch (e) {
     await svc
       .from("dd_runs")
@@ -191,7 +243,8 @@ export async function runDueDiligence(runId: string): Promise<void> {
         error: `Synthesis failed: ${errMsg(e)}`,
         finished_at: new Date().toISOString(),
       })
-      .eq("id", runId);
+      .eq("id", runId)
+      .eq("started_at", claimStamp);
   }
 }
 

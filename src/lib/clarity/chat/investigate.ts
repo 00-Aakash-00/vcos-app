@@ -6,6 +6,7 @@
 
 import { generateText, stepCountIs } from "ai";
 import { ddModel, generateDeepText, groqOptions, isRetryableGroqError } from "@/lib/ai/sdk";
+import { cleanDashes, sanitizeModelText } from "@/lib/clarity/text";
 import type { DocEntry } from "@/lib/clarity/tools";
 import type { ChatTurnContext } from "./context";
 import { promptHead } from "./context";
@@ -160,8 +161,11 @@ export async function runInvestigation(opts: {
       toolLog = gathered.steps.flatMap((s) =>
         s.toolCalls.map((c) => ({ tool: c.toolName, input: c.input })),
       );
-      fieldNotes = gathered.text;
-      digest = digestSteps(gathered.steps) || gathered.text;
+      // Sanitize at the source: in quick_lookup turns these notes flow straight
+      // into the synthesis prompt, and raw tool-loop text can carry harmony
+      // tokens / leaked tool-call JSON that would steer or surface downstream.
+      fieldNotes = sanitizeModelText(cleanDashes(gathered.text));
+      digest = digestSteps(gathered.steps) || fieldNotes;
       tokens = gathered.usage?.totalTokens ?? 0;
       lastErr = undefined;
       break;

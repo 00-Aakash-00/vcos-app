@@ -98,6 +98,35 @@ export async function runWorkstream(opts: {
   // Phase 2 — ANALYZE deeply at MAXIMUM reasoning (generateDeepText, high effort,
   // retried). Free text, so the tool/schema failure modes can't bite. This is the
   // detailed, well-formatted body that the report renders.
+  try {
+    return await analyzeAndStructure({
+      workstream,
+      system,
+      companyContext,
+      digest,
+      analystNotes,
+      gatherTokens,
+      toolLog,
+    });
+  } catch (e) {
+    // Preserve the evidence trail for the post-mortem: the step row can still
+    // store which tools ran before the failure.
+    const err = e instanceof Error ? e : new Error(String(e));
+    (err as Error & { toolLog?: typeof toolLog }).toolLog = toolLog;
+    throw err;
+  }
+}
+
+async function analyzeAndStructure(opts: {
+  workstream: Workstream;
+  system: string;
+  companyContext: string;
+  digest: string;
+  analystNotes: string;
+  gatherTokens: number;
+  toolLog: { tool: string; input: unknown }[];
+}): Promise<WorkstreamRun> {
+  const { workstream, system, companyContext, digest, analystNotes, gatherTokens, toolLog } = opts;
   const analysis = await generateDeepText({
     system,
     prompt: `${companyContext}\n\nEVIDENCE GATHERED (with sources):\n${digest}\n\nYOUR FIELD NOTES:\n${analystNotes}\n\nWrite a thorough, rigorous, in-depth ${workstream.label} due-diligence analysis for the investment committee. Requirements:

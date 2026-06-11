@@ -100,11 +100,18 @@ export async function POST(req: Request): Promise<Response> {
       subject: data.subject,
       status: "received",
     });
+    // Message-level idempotency backstop: if a prior attempt's insert actually
+    // committed (e.g. a timeout after commit, then the marker rollback below let
+    // Svix retry), the unique index on svix_id makes this attempt a 23505. The
+    // message already exists, so that is success, not an error.
+    if (msgErr?.code === "23505") return new Response("ok (duplicate message)", { status: 200 });
     if (msgErr) throw msgErr;
 
     return new Response("ok", { status: 200 });
   } catch (err) {
     // Roll back the idempotency marker so Svix's retry reprocesses cleanly.
+    // Safe against duplicates: inbound_messages(svix_id) is unique, so a retry
+    // that re-runs after a committed insert lands in the 23505 branch above.
     console.error("[inbound] processing failed, rolling back event marker:", err);
     await db.from("inbound_events").delete().eq("svix_id", dedupKey);
     return new Response("error", { status: 500 });

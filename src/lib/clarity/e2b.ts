@@ -33,7 +33,15 @@ export interface RunPythonOptions {
 // exceptions surface on `.error` (no throw); infra/timeout errors throw.
 export async function runPython(code: string, opts: RunPythonOptions = {}): Promise<PythonResult> {
   const timeoutMs = opts.timeoutMs ?? 120_000;
-  const sbx = await Sandbox.create({ apiKey: process.env.E2B_API_KEY, timeoutMs });
+  let sbx: Sandbox;
+  try {
+    sbx = await Sandbox.create({ apiKey: process.env.E2B_API_KEY, timeoutMs });
+  } catch (e) {
+    // Creation failed: there is no sandbox handle to clean up. Re-throw as a
+    // clean, identifiable infra error (callers treat infra throws as failed,
+    // resumable work — never as a Python result).
+    throw new Error(`E2B sandbox creation failed: ${e instanceof Error ? e.message : String(e)}`);
+  }
   try {
     if (opts.ensureNumpyFinancial) await sbx.runCode(ENSURE_NUMPY_FINANCIAL);
     const ex = await sbx.runCode(code, { timeoutMs });
@@ -44,7 +52,9 @@ export async function runPython(code: string, opts: RunPythonOptions = {}): Prom
       error: ex.error ? `${ex.error.name}: ${ex.error.value}` : null,
     };
   } finally {
-    await sbx.kill();
+    // Best-effort teardown: a throw here would mask the try block's result or
+    // real error. The sandbox self-expires at timeoutMs even if the kill fails.
+    await sbx.kill().catch((e) => console.error("[e2b] sandbox kill failed:", e));
   }
 }
 

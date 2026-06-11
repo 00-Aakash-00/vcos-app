@@ -9,6 +9,10 @@ import { cleanDeep } from "@/lib/clarity/text";
 import { type Verification, VerificationSchema } from "./schemas";
 import type { WorkstreamResult } from "./synthesize";
 
+// Keep the digest inside a safe prompt budget (mirrors the wiki cap in context.ts);
+// an unbounded digest can blow the context window and silently void the review.
+const MAX_DIGEST_CHARS = 80_000;
+
 function claimsDigest(results: WorkstreamResult[]): string {
   return results
     .map((r) => {
@@ -19,7 +23,8 @@ function claimsDigest(results: WorkstreamResult[]): string {
       const flags = r.findings.redFlags.map((f) => `  - ${f}`).join("\n") || "  (none)";
       return `## ${r.label} (assessment: ${r.findings.assessment})\nClaims:\n${claims}\nRed flags:\n${flags}`;
     })
-    .join("\n\n");
+    .join("\n\n")
+    .slice(0, MAX_DIGEST_CHARS);
 }
 
 export async function verifyFindings(opts: {
@@ -52,6 +57,13 @@ export async function verifyFindings(opts: {
     return cleanDeep(object);
   } catch (e) {
     console.error("[dd] verification structuring failed:", e instanceof Error ? e.message : e);
-    return null;
+    // The expensive adversarial prose already exists; don't discard it just because
+    // structuring failed. Surface it as a single low-confidence concern instead.
+    return cleanDeep({
+      overallConfidence: "low",
+      concerns: [{ issue: review.text.slice(0, 2000).trim(), severity: "medium" }],
+      contradictions: [],
+      unsupportedClaims: [],
+    } satisfies Verification);
   }
 }
