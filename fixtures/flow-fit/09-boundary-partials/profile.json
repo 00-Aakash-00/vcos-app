@@ -1,0 +1,18 @@
+{
+  "company_name": { "value": "Corvid Bio" },
+  "company_description": {
+    "value": "Corvid Bio builds software and lab kits for community hospitals to run in-house genomic screening programs."
+  },
+  "elevator_pitch": {
+    "value": "We help community hospitals run in-house genomic screening so patients get results in days, not months."
+  },
+  "industry": { "value": ["healthcare"], "evidence": "Corvid Bio is a healthcare company" },
+  "business_model": { "value": "SaaS subscriptions" },
+  "stage": { "value": "Series A", "evidence": "Raising our Series A" },
+  "location": { "value": "Toronto, Canada" },
+  "traction": {
+    "value": "9 hospital systems live, $1.1M ARR",
+    "evidence": "9 hospital systems live, $1.1M ARR"
+  },
+  "funding_ask": { "value": "$8M", "evidence": "Raising our Series A of $8M" }
+}

@@ -36,6 +36,7 @@ Auth and multi-tenant **funds** (organizations) for VCOS_App. Project `vcos`
 | `20260610110000_inbound_message_idempotency.sql` | Partial unique index on `inbound_messages(svix_id)` — message-level idempotency backstop for the webhook's marker-rollback path |
 | `20260610120000_terms_studio.sql` | Terms Studio: `term_sheets`, `term_sheet_clauses`, `ts_runs`, `ts_run_steps`, `term_simulations`, `private.term_sheet_in_scope` / `ts_run_in_scope`, `generated_documents.kind += 'term_sheet'` |
 | `20260610130000_term_sheet_document.sql` | `term_sheets` gains `storage_path` / `parse_job_id` / `document_markdown` (standalone sheets own their document lifecycle) |
+| `20260611120000_flow_scoring.sql` | Flow v2 thesis-match scoring: `deal_scores` (one per profile, result + run state, content fingerprints), `company_profiles.assigned_to` (manual routing) |
 
 ## Tables
 
@@ -220,6 +221,29 @@ lives on the sheet (`document_markdown` for paste/draft; `storage_path` +
   sentences from the Python outputs.
 - RLS: client SELECT only, scoped via the pair / `private.term_sheet_in_scope` /
   `private.ts_run_in_scope`; all writes are service-role.
+
+## Flow v2 thesis-match scoring (`20260611120000_flow_scoring.sql`)
+
+Every extracted deal gets an evidence-grounded fit analysis against the scope's
+thesis. **`deal_scores`** is one row per `company_profiles` row (unique index;
+re-scored in place), serving as BOTH the result and the run state:
+
+- Run state: `status` (`queued|running|scored|insufficient|stale|failed`) with
+  the `started_at` atomic-claim fence (the `ts_runs` pattern). `stale` keeps the
+  old number rendered dimmed while a thesis edit rescores open deals.
+- Result: `score` (0-100, computed ONLY in code from grounded per-dimension
+  assessments — the `norms.ts` doctrine), `band`, `coverage_pct`,
+  `summary_line` (code-built copy), `dimensions` jsonb (verified dual-quote
+  assessments), `anti_thesis` jsonb (`conflicts` cap the score at 20; unverified
+  `possible` items never cap), `rationale` (citation-audited prose), `pass_note`
+  (copy-only draft, never sent).
+- Staleness: `thesis_fingerprint` / `profile_fingerprint` / `rubric_version`
+  (content sha256s) — drift re-queues; deals in `diligence`/`passed` are frozen.
+- RLS: client SELECT with the `company_profiles` scope predicate; all writes
+  service-role.
+
+**`company_profiles.assigned_to`** — manual routing target (a fund member),
+written through the existing `company_profiles_update` policy.
 
 ## Regenerating types
 

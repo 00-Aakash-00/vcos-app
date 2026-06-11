@@ -346,7 +346,9 @@ const FUND_TYPE_LOOKUP = buildLookup(FUND_TYPE_OPTIONS, {
   accelerator: ["incubator", "studio", "venture studio", "accelerator program"],
 });
 
-const STAGE_LOOKUP = buildLookup(STAGE_OPTIONS, {
+// STAGE/SECTOR/GEOGRAPHY/BUSINESS_MODEL lookups + matchEnum are exported: Flow
+// scoring maps deal facets onto the same canonical thesis vocabulary.
+export const STAGE_LOOKUP = buildLookup(STAGE_OPTIONS, {
   pre_seed: ["preseed", "pre seed"],
   series_a: ["a round", "series a"],
   series_b: ["b round", "series b"],
@@ -355,7 +357,7 @@ const STAGE_LOOKUP = buildLookup(STAGE_OPTIONS, {
   all_stages: ["all stages", "any stage", "stage agnostic", "multi stage", "all"],
 });
 
-const SECTOR_LOOKUP = buildLookup(SECTOR_OPTIONS, {
+export const SECTOR_LOOKUP = buildLookup(SECTOR_OPTIONS, {
   ai_ml: ["ai", "ml", "artificial intelligence", "machine learning", "genai", "llm", "ai ml"],
   fintech: ["financial services", "payments", "insurtech", "banking", "wealthtech", "fin tech"],
   healthcare: ["health", "healthtech", "digital health", "medtech", "health tech"],
@@ -389,7 +391,7 @@ const SECTOR_LOOKUP = buildLookup(SECTOR_OPTIONS, {
   generalist: ["sector agnostic", "any sector", "industry agnostic", "agnostic"],
 });
 
-const GEOGRAPHY_LOOKUP = buildLookup(GEOGRAPHY_OPTIONS, {
+export const GEOGRAPHY_LOOKUP = buildLookup(GEOGRAPHY_OPTIONS, {
   us: ["usa", "united states", "north america", "u s", "us based", "domestic", "america"],
   latam: ["latin america", "south america", "brazil", "mexico"],
   europe: ["eu", "european union", "western europe", "cee", "emea"],
@@ -403,7 +405,7 @@ const GEOGRAPHY_LOOKUP = buildLookup(GEOGRAPHY_OPTIONS, {
   global: ["worldwide", "anywhere", "international", "remote", "remote first", "no preference"],
 });
 
-const BUSINESS_MODEL_LOOKUP = buildLookup(BUSINESS_MODEL_OPTIONS, {
+export const BUSINESS_MODEL_LOOKUP = buildLookup(BUSINESS_MODEL_OPTIONS, {
   saas: ["subscription", "software as a service", "recurring"],
   b2b: ["enterprise", "business to business"],
   b2c: ["consumer", "business to consumer"],
@@ -423,7 +425,7 @@ const THESIS_TYPE_LOOKUP = buildLookup(THESIS_TYPE_OPTIONS, {
   opportunistic: ["generalist", "flexible", "opportunistic investing"],
 });
 
-function matchEnum(raw: unknown, lookup: Record<string, string>): string | null {
+export function matchEnum(raw: unknown, lookup: Record<string, string>): string | null {
   if (typeof raw !== "string") return null;
   const slug = slugify(raw);
   if (!slug) return null;

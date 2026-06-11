@@ -1,3 +1,4 @@
+import { ensureScoreQueued, sweepDealScores } from "@/lib/flow/score/run";
 import type { Json } from "@/lib/supabase/database.types";
 import { createServiceClient } from "@/lib/supabase/service";
 import { runExtractionAgent } from "./agent";
@@ -144,6 +145,15 @@ export async function advanceInbound(): Promise<AdvanceResult> {
     }
   }
 
+  // Stage 4 — thesis-fit score convergence sweep (DB-only, bounded): backfill
+  // open deals with no score row + re-queue scores whose content fingerprints
+  // drifted. The dd cron tick drains the queue; this sweep only marks work.
+  try {
+    await sweepDealScores();
+  } catch (e) {
+    console.error("[cron] score sweep failed:", e);
+  }
+
   return result;
 }
 
@@ -254,6 +264,20 @@ export async function extractCompanyProfile(messageId: string): Promise<void> {
     .from("inbound_messages")
     .update({ status: "extracted", processed_at: new Date().toISOString() })
     .eq("id", messageId);
+
+  // Queue the thesis-fit score (idempotent; silently skipped when the scope has
+  // no usable thesis). The score cron drains it within a minute; the sweep is
+  // the backstop if this enqueue is ever missed.
+  try {
+    const { data: prof } = await db
+      .from("company_profiles")
+      .select("id")
+      .eq("message_id", messageId)
+      .maybeSingle();
+    if (prof) await ensureScoreQueued(db, prof.id);
+  } catch (e) {
+    console.error(`[inbound] score enqueue failed for message ${messageId}:`, e);
+  }
 }
 
 // Inline intake processing for manually-added and API/website submissions (no

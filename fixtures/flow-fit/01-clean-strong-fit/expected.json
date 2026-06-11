@@ -1,0 +1,18 @@
+{
+  "status": "scored",
+  "band_any_of": ["strong", "good"],
+  "score_range": [60, 100],
+  "verdicts": {
+    "stage": "fit",
+    "sector": "fit",
+    "check_size": "fit"
+  },
+  "verdict_any_of": {
+    "narrative": ["fit", "partial"],
+    "traction": ["fit", "partial"],
+    "geography": ["fit", "unknown"],
+    "business_model": ["fit", "partial"],
+    "founders": ["fit", "partial", "unknown"]
+  },
+  "conflicts_max": 0
+}

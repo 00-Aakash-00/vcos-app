@@ -1,0 +1,15 @@
+{
+  "status": "scored",
+  "band_any_of": ["outside", "partial"],
+  "score_range": [0, 50],
+  "verdicts": {
+    "stage": "mismatch",
+    "sector": "mismatch",
+    "check_size": "mismatch"
+  },
+  "verdict_any_of": {
+    "geography": ["fit", "unknown"],
+    "narrative": ["mismatch", "partial", "unknown"]
+  },
+  "conflicts_max": 0
+}

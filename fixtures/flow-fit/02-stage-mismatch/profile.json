@@ -1,0 +1,22 @@
+{
+  "company_name": { "value": "Northgate Robotics" },
+  "company_description": {
+    "value": "Northgate Robotics builds autonomous palletizing robots for industrial warehouses, sold as robotics-as-a-service subscriptions with on-site service contracts."
+  },
+  "elevator_pitch": {
+    "value": "We build autonomous palletizing robots so warehouse operators can run around-the-clock loading without injury risk."
+  },
+  "industry": {
+    "value": ["robotics", "industrial automation"],
+    "evidence": "Northgate Robotics is an industrial automation company"
+  },
+  "business_model": { "value": "Robotics-as-a-service subscriptions" },
+  "stage": { "value": "Series C", "evidence": "We are raising our Series C" },
+  "location": { "value": "Boston, MA" },
+  "traction": {
+    "value": "112 robots deployed across 19 logistics customers, $18M ARR",
+    "evidence": "112 robots deployed across 19 logistics customers, $18M ARR"
+  },
+  "funding_ask": { "value": "$40M", "evidence": "We are raising our Series C of $40M" },
+  "revenue": { "value": "$18M ARR" }
+}

@@ -1,0 +1,12 @@
+{
+  "status": "scored",
+  "verdicts": {
+    "stage": "fit",
+    "sector": "partial",
+    "check_size": "partial",
+    "geography": "fit",
+    "business_model": "fit"
+  },
+  "pass_note": true,
+  "conflicts_max": 0
+}

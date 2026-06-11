@@ -1,0 +1,13 @@
+{
+  "fields": {
+    "fund_type": "fund",
+    "stages": ["pre_seed", "seed"],
+    "sectors": ["climate", "deeptech"],
+    "geographies": ["us"],
+    "check_size_min_usd": 500000,
+    "check_size_max_usd": 3000000,
+    "traction_requirements": "Working prototype or pilot commitments by seed.",
+    "thesis_summary": "Backing climate and deep tech companies at the earliest stages."
+  },
+  "raw_thesis": "Stonebridge Climate backs pre-seed and seed climate and deep tech companies in the United States with $500K to $3M first checks. We want a working prototype or pilot commitments by seed."
+}

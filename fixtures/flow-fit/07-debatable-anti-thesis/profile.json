@@ -1,0 +1,21 @@
+{
+  "company_name": { "value": "Provenance Foods" },
+  "company_description": {
+    "value": "Provenance Foods builds supply chain tracking software for food importers. Shipment records are anchored to a blockchain ledger for tamper-proof audit trails, but customers pay in dollars and never touch tokens."
+  },
+  "elevator_pitch": {
+    "value": "We build supply chain tracking for food importers so they can prove provenance to regulators and retailers."
+  },
+  "industry": {
+    "value": ["supply chain software", "b2b saas"],
+    "evidence": "Provenance Foods is a B2B SaaS supply chain company"
+  },
+  "business_model": { "value": "SaaS subscriptions" },
+  "stage": { "value": "Seed", "evidence": "Raising a seed round" },
+  "location": { "value": "Chicago, IL" },
+  "traction": {
+    "value": "$30K MRR across 11 importers",
+    "evidence": "$30K MRR across 11 importers"
+  },
+  "funding_ask": { "value": "$1.2M", "evidence": "Raising a seed round of $1.2M" }
+}

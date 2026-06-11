@@ -1,0 +1,37 @@
+{
+  "company_name": { "value": "Meridian Ledger" },
+  "company_description": {
+    "value": "Meridian Ledger builds reconciliation and treasury software for mid-market finance teams, replacing spreadsheet-driven closes with automated ledger syncing across banks and ERPs."
+  },
+  "elevator_pitch": {
+    "value": "We build automated reconciliation software for mid-market finance teams so they can close their books in hours instead of weeks."
+  },
+  "industry": {
+    "value": ["fintech", "payments"],
+    "evidence": "Meridian Ledger is a fintech company modernizing payments reconciliation"
+  },
+  "business_model": { "value": "B2B SaaS subscriptions" },
+  "stage": { "value": "Seed", "evidence": "We are raising our seed round" },
+  "location": { "value": "New York, NY" },
+  "traction": {
+    "value": "Processing $4M in monthly reconciliation volume, $480K ARR, growing 22% month over month",
+    "evidence": "Processing $4M in monthly reconciliation volume, $480K ARR, growing 22% month over month across 31 paying customers"
+  },
+  "funding_ask": { "value": "$2M", "evidence": "We are raising our seed round of $2M" },
+  "revenue": { "value": "$480K ARR" },
+  "team": {
+    "value": [
+      {
+        "name": "Priya Shah",
+        "role": "CEO, previously payments infrastructure at Stripe",
+        "evidence": "Priya Shah, CEO, previously payments infrastructure at Stripe"
+      },
+      {
+        "name": "Tomas Reyes",
+        "role": "CTO, ex-Plaid engineering lead",
+        "evidence": "Tomas Reyes, CTO, ex-Plaid engineering lead"
+      }
+    ],
+    "evidence": "Priya Shah, CEO, previously payments infrastructure at Stripe"
+  }
+}

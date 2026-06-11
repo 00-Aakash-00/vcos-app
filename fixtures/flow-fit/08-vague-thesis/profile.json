@@ -1,0 +1,17 @@
+{
+  "company_name": { "value": "Brightline Manufacturing OS" },
+  "company_description": {
+    "value": "Brightline builds scheduling and quality software for mid-size injection molding plants."
+  },
+  "elevator_pitch": {
+    "value": "We build the operating system for injection molding plants so managers can schedule jobs without spreadsheets."
+  },
+  "industry": {
+    "value": ["manufacturing software"],
+    "evidence": "Brightline is a manufacturing software company"
+  },
+  "business_model": { "value": "SaaS" },
+  "stage": { "value": "Seed", "evidence": "We are raising a seed round" },
+  "location": { "value": "Cleveland, OH" },
+  "funding_ask": { "value": "$1.5M", "evidence": "We are raising a seed round of $1.5M" }
+}

@@ -18,6 +18,7 @@ import {
 } from "@/lib/inbound/deal-actions";
 import type { InboundAttachmentRef, InboundDeal } from "@/lib/inbound/deals";
 import type { Cell, CompanyProfileCells } from "@/lib/inbound/types";
+import { type AssignableMember, FitPanel } from "./fit-panel";
 import {
   cellEditValue,
   cellText,
@@ -34,6 +35,8 @@ interface InboundDrawerProps {
   deal: InboundDeal | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  thesisReady: boolean;
+  members: AssignableMember[];
 }
 
 // A single read-mode field cell: the value with a provenance badge (FOUND /
@@ -203,7 +206,13 @@ function EditForm({
   );
 }
 
-export function InboundDrawer({ deal, open, onOpenChange }: InboundDrawerProps) {
+export function InboundDrawer({
+  deal,
+  open,
+  onOpenChange,
+  thesisReady,
+  members,
+}: InboundDrawerProps) {
   const isMobile = useIsMobile();
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -391,6 +400,9 @@ export function InboundDrawer({ deal, open, onOpenChange }: InboundDrawerProps) 
                     <EditForm cells={cells} draft={draft} onChange={updateDraft} />
                   ) : (
                     <>
+                      {/* Thesis fit: the score, the evidence, and the partner's tools. */}
+                      <FitPanel deal={deal} thesisReady={thesisReady} members={members} />
+
                       {/* Elevator pitch, rendered prominently. */}
                       <div className="border-b border-dashed border-black/25 px-5 py-5">
                         <p

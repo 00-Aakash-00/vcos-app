@@ -4,7 +4,7 @@ import { ChevronRight } from "lucide-react";
 import type { KeyboardEvent } from "react";
 import { monoFont } from "@/lib/brand-styles";
 import type { InboundDeal } from "@/lib/inbound/deals";
-import { DASH, formatConfidence, formatReceived } from "./inbound-format";
+import { DASH, fitCell, formatReceived } from "./inbound-format";
 import { InboundStatusPill } from "./inbound-status-pill";
 
 const HEADERS = [
@@ -13,7 +13,7 @@ const HEADERS = [
   { label: "Industry", align: "left" },
   { label: "Stage", align: "left" },
   { label: "From", align: "left" },
-  { label: "Conf.", align: "right" },
+  { label: "Fit", align: "right" },
   { label: "Received", align: "right" },
   { label: "Status", align: "left" },
 ] as const;
@@ -21,6 +21,44 @@ const HEADERS = [
 // Muted placeholder for any field the extractor abstained on.
 function dash() {
   return <span className="text-black/30">{DASH}</span>;
+}
+
+// The Fit cell, all plain ink (the orange lives only in the drawer's meter).
+// Conflict-capped scores carry a superscript marker; stale numbers render dimmed.
+export function FitCellContent({ deal }: { deal: InboundDeal }) {
+  const state = fitCell(deal.fit);
+  switch (state.kind) {
+    case "score":
+      return (
+        // A floor score renders muted so a hard outside-the-thesis 0 reads
+        // differently from a mid-pack numeral at a glance.
+        <span
+          title={state.title}
+          className={`tabular-nums ${state.score === 0 ? "text-black/45" : "text-black"}`}
+        >
+          {state.score}
+          {state.conflict ? (
+            <sup aria-hidden="true" className="ml-0.5 text-black/60">
+              ×
+            </sup>
+          ) : null}
+        </span>
+      );
+    case "stale":
+      return (
+        <span title={state.title} className="text-black/35 tabular-nums">
+          {state.score ?? DASH}
+        </span>
+      );
+    case "label":
+      return (
+        <span title={state.title} className="whitespace-nowrap text-[11px] text-black/40">
+          {state.label}
+        </span>
+      );
+    default:
+      return dash();
+  }
 }
 
 interface InboundTableProps {
@@ -66,7 +104,6 @@ export function InboundTable({ deals, selectedId, onSelect }: InboundTableProps)
               const selected = deal.id === selectedId;
               const oneLiner = deal.elevatorPitch ?? deal.description;
               const from = deal.fromName ?? deal.fromEmail;
-              const confidence = formatConfidence(deal.confidence);
               const onKeyDown = (event: KeyboardEvent<HTMLTableRowElement>) => {
                 if (event.key === "Enter" || event.key === " ") {
                   event.preventDefault();
@@ -109,11 +146,8 @@ export function InboundTable({ deals, selectedId, onSelect }: InboundTableProps)
                   <td className="max-w-[20ch] px-3 py-3 align-middle text-black/60">
                     {from ? <span className="block truncate">{from}</span> : dash()}
                   </td>
-                  <td
-                    className="px-3 py-3 text-right align-middle text-black/60 tabular-nums"
-                    style={monoFont}
-                  >
-                    {confidence ?? dash()}
+                  <td className="px-3 py-3 text-right align-middle" style={monoFont}>
+                    <FitCellContent deal={deal} />
                   </td>
                   <td
                     className="whitespace-nowrap px-3 py-3 text-right align-middle text-black/60 tabular-nums"

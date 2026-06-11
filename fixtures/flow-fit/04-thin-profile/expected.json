@@ -1,0 +1,11 @@
+{
+  "status": "insufficient",
+  "abstentions": ["stage", "check_size", "narrative", "traction"],
+  "abstention_reasons": {
+    "stage": "deal_missing",
+    "check_size": "deal_missing",
+    "narrative": "deal_missing",
+    "traction": "deal_missing"
+  },
+  "conflicts_max": 0
+}

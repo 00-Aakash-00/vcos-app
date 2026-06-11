@@ -1,0 +1,22 @@
+{
+  "status": "insufficient",
+  "abstentions": [
+    "stage",
+    "sector",
+    "check_size",
+    "geography",
+    "business_model",
+    "traction",
+    "founders"
+  ],
+  "abstention_reasons": {
+    "stage": "thesis_empty",
+    "sector": "thesis_empty",
+    "check_size": "thesis_empty",
+    "geography": "thesis_empty",
+    "business_model": "thesis_empty",
+    "traction": "thesis_empty",
+    "founders": "thesis_empty"
+  },
+  "conflicts_max": 0
+}

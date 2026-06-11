@@ -1,0 +1,13 @@
+{
+  "fields": {
+    "fund_type": "fund",
+    "stages": ["seed"],
+    "sectors": ["generalist"],
+    "geographies": ["us"],
+    "check_size_min_usd": 250000,
+    "check_size_max_usd": 1500000,
+    "anti_thesis": "No crypto, web3, or digital asset companies.",
+    "thesis_summary": "Generalist seed fund backing US software companies."
+  },
+  "raw_thesis": "Harbor Peak Capital is a generalist seed fund writing $250K to $1.5M checks into US software companies. We avoid crypto, web3, and digital asset companies entirely."
+}

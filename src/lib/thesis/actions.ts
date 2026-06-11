@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { markScopeScoresStale } from "@/lib/flow/score/run";
 import type { ActionResult } from "@/lib/funds/types";
 import type { Json } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
@@ -95,6 +97,15 @@ export async function saveThesis(input: SaveThesisInput): Promise<ActionResult> 
     }
     if (!data?.length) return { ok: false, error: permissionError(isFund) };
   }
+
+  // The thesis changed: open deals' fit scores are stale. Mark them (the UI dims
+  // the old number with "Rescoring") and let the score cron drain the rescores.
+  // Deals already in diligence/passed keep their score as a historical record.
+  after(() =>
+    markScopeScoresStale(
+      isFund ? { userId: null, fundId: input.fundId as string } : { userId: user.id, fundId: null },
+    ).catch((e) => console.error("[thesis] stale-marking scores failed:", e)),
+  );
 
   revalidatePath("/", "layout");
   revalidatePath("/settings");

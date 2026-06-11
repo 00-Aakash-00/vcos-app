@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { cleanDeep, sanitizeModelText } from "@/lib/clarity/text";
+import type { DealFit } from "@/lib/flow/score/types";
 import { getActiveContext } from "@/lib/funds/context";
 import { createClient } from "@/lib/supabase/server";
 import type { ChainHop } from "./forwarding";
@@ -53,10 +54,14 @@ export interface InboundDeal {
   fromEmail: string | null;
   subject: string | null;
   attachments: InboundAttachmentRef[];
+  /** Thesis-fit analysis (null when the deal has never been queued for scoring). */
+  fit: DealFit | null;
+  /** Fund member this deal is assigned to (manual routing). */
+  assignedTo: string | null;
 }
 
 const SELECT =
-  "id, message_id, source, company_name, website, domain, elevator_pitch, industry, business_model, stage, location, people, forwarding_chain, fields, extraction, status, created_at, inbound_messages(from_name, from_email, subject)";
+  "id, message_id, source, company_name, website, domain, elevator_pitch, industry, business_model, stage, location, people, forwarding_chain, fields, extraction, status, created_at, assigned_to, inbound_messages(from_name, from_email, subject), deal_scores(status, score, band, coverage_pct, summary_line, dimensions, anti_thesis, rationale, pass_note, finished_at, rubric_version)";
 
 type Row = {
   id: string;
@@ -76,6 +81,8 @@ type Row = {
   extraction: unknown;
   status: string;
   created_at: string;
+  assigned_to: string | null;
+  deal_scores: unknown;
   inbound_messages: {
     from_name: string | null;
     from_email: string | null;
@@ -85,6 +92,31 @@ type Row = {
 
 function asArray<T>(v: unknown): T[] {
   return Array.isArray(v) ? (v as T[]) : [];
+}
+
+// Map the embedded deal_scores row (PostgREST may give an object or a
+// single-element array for a unique-keyed relation) into the UI's DealFit.
+function toFit(raw: unknown): DealFit | null {
+  const row = Array.isArray(raw) ? raw[0] : raw;
+  if (!row || typeof row !== "object") return null;
+  const r = row as Record<string, unknown>;
+  const anti =
+    r.anti_thesis && typeof r.anti_thesis === "object" && !Array.isArray(r.anti_thesis)
+      ? (r.anti_thesis as { conflicts?: unknown; possible?: unknown })
+      : {};
+  return {
+    status: (r.status as DealFit["status"]) ?? "queued",
+    score: typeof r.score === "number" ? r.score : null,
+    band: (r.band as DealFit["band"]) ?? null,
+    coveragePct: typeof r.coverage_pct === "number" ? r.coverage_pct : 0,
+    summaryLine: typeof r.summary_line === "string" ? r.summary_line : null,
+    dimensions: asArray(r.dimensions),
+    antiThesis: { conflicts: asArray(anti.conflicts), possible: asArray(anti.possible) },
+    rationale: typeof r.rationale === "string" ? r.rationale : null,
+    passNote: typeof r.pass_note === "string" ? r.pass_note : null,
+    scoredAt: typeof r.finished_at === "string" ? r.finished_at : null,
+    rubricVersion: typeof r.rubric_version === "string" ? r.rubric_version : null,
+  };
 }
 
 function rowToDeal(row: Row, attachments: InboundAttachmentRef[] = []): InboundDeal {
@@ -118,6 +150,8 @@ function rowToDeal(row: Row, attachments: InboundAttachmentRef[] = []): InboundD
     fromEmail: row.inbound_messages?.from_email ?? null,
     subject: row.inbound_messages?.subject ?? null,
     attachments,
+    fit: toFit(row.deal_scores),
+    assignedTo: row.assigned_to,
   };
 }
 
@@ -141,6 +175,14 @@ function sanitizeDeal(deal: InboundDeal): InboundDeal {
     fundingAsk: cleanStr(deal.fundingAsk),
     people: cleanDeep(deal.people),
     cells: deal.cells ? cleanDeep(deal.cells) : deal.cells,
+    fit: deal.fit
+      ? {
+          ...cleanDeep(deal.fit),
+          summaryLine: cleanStr(deal.fit.summaryLine),
+          rationale: cleanStr(deal.fit.rationale),
+          passNote: cleanStr(deal.fit.passNote),
+        }
+      : deal.fit,
   };
 }
 

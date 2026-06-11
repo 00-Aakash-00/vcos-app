@@ -1,0 +1,21 @@
+{
+  "company_name": { "value": "VaultRing" },
+  "company_description": {
+    "value": "VaultRing is a non-custodial crypto exchange for cross-border settlements, letting importers swap stablecoins for local currency with on-chain escrow."
+  },
+  "elevator_pitch": {
+    "value": "We run a non-custodial crypto exchange so importers can settle cross-border invoices in stablecoins within minutes."
+  },
+  "industry": {
+    "value": ["crypto exchange", "web3"],
+    "evidence": "VaultRing is a non-custodial crypto exchange built on web3 escrow rails"
+  },
+  "business_model": { "value": "Transaction take rate" },
+  "stage": { "value": "Seed", "evidence": "Raising our seed round" },
+  "location": { "value": "Miami, FL" },
+  "traction": {
+    "value": "$2.1M monthly settlement volume across 64 importers",
+    "evidence": "$2.1M monthly settlement volume across 64 importers"
+  },
+  "funding_ask": { "value": "$1.5M", "evidence": "Raising our seed round of $1.5M" }
+}

@@ -95,6 +95,17 @@
   }
 }
 
+/* Indeterminate "working" sweep on the fit panel's slim progress track
+   (transform only; the bar is a 1px ink line, no color fills). */
+@keyframes fit-scan {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
 @layer base {
   html {
     color-scheme: light;

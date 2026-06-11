@@ -1,0 +1,13 @@
+{
+  "fields": {
+    "fund_type": "micro_vc",
+    "stages": ["pre_seed", "seed"],
+    "sectors": ["fintech", "b2b_saas"],
+    "geographies": ["us"],
+    "check_size_min_usd": 250000,
+    "check_size_max_usd": 1500000,
+    "business_models": ["saas", "b2b"],
+    "thesis_summary": "First checks into fintech and B2B software at pre-seed and seed."
+  },
+  "raw_thesis": "Crestline Ventures writes first checks of $250K to $1.5M into pre-seed and seed fintech and B2B software companies in the United States. We are not a growth investor; we want to be the earliest institutional money into financial infrastructure."
+}

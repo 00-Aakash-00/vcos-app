@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { ensureScoreQueued, kickScoreRun } from "@/lib/flow/score/run";
 import type { Json } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -107,6 +109,19 @@ export async function saveProfileEdits(
     .update({ ...columns, fields: fields as unknown as Json })
     .eq("id", profileId);
   if (upErr) return { ok: false, error: upErr.message };
+
+  // The profile content changed: queue a re-score and hand the run to the dd
+  // cron route (its duration budget fits a multi-minute score; a server
+  // action's after() may not). Fingerprint no-ops make redundant kicks free.
+  after(async () => {
+    try {
+      await ensureScoreQueued(createServiceClient(), profileId);
+      await kickScoreRun(profileId);
+    } catch (e) {
+      console.error("[flow/score] rescore after edit failed:", e);
+    }
+  });
+
   revalidatePath("/");
   revalidatePath("/clarity");
   return { ok: true, data: undefined };

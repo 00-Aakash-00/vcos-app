@@ -2,7 +2,7 @@
 
 import { monoFont } from "@/lib/brand-styles";
 import type { InboundDeal } from "@/lib/inbound/deals";
-import { formatConfidence, formatReceived } from "./inbound-format";
+import { fitCell, formatReceived } from "./inbound-format";
 import { InboundStatusPill } from "./inbound-status-pill";
 
 interface InboundCardsProps {
@@ -30,7 +30,15 @@ export function InboundCards({ deals, selectedId, onSelect }: InboundCardsProps)
         const oneLiner = deal.elevatorPitch ?? deal.description;
         const from = deal.fromName ?? deal.fromEmail;
         const meta = [deal.industry, deal.stage].filter(Boolean).join(" · ");
-        const confidence = formatConfidence(deal.confidence);
+        const fit = fitCell(deal.fit);
+        const fitLabel =
+          fit.kind === "score"
+            ? `Fit ${fit.score}${fit.conflict ? "×" : ""}`
+            : fit.kind === "stale"
+              ? `Fit ${fit.score ?? "-"}`
+              : fit.kind === "label"
+                ? fit.label
+                : null;
         return (
           <button
             key={deal.id}
@@ -70,10 +78,13 @@ export function InboundCards({ deals, selectedId, onSelect }: InboundCardsProps)
                 {from ?? "Unknown sender"}
               </span>
               <span
-                className="shrink-0 text-[10px] uppercase tracking-[0.2em] text-black/45 tabular-nums"
+                className={`shrink-0 text-[10px] uppercase tracking-[0.2em] tabular-nums ${
+                  fit.kind === "stale" ? "text-black/30" : "text-black/45"
+                }`}
                 style={monoFont}
+                title={fit.kind !== "dash" ? fit.title : undefined}
               >
-                {confidence ? `${confidence} · ` : ""}
+                {fitLabel ? `${fitLabel} · ` : ""}
                 {formatReceived(deal.receivedAt)}
               </span>
             </div>

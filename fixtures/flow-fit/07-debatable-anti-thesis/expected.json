@@ -1,0 +1,6 @@
+{
+  "status": "scored",
+  "run_critic": true,
+  "critic_conflict_resolution": "downgraded_or_flagged",
+  "verdicts": { "stage": "fit" }
+}

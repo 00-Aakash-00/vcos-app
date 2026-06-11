@@ -1,0 +1,6 @@
+{
+  "status": "scored",
+  "band_any_of": ["conflict"],
+  "score_range": [0, 20],
+  "conflicts_min": 1
+}

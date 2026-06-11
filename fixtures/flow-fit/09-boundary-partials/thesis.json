@@ -1,0 +1,13 @@
+{
+  "fields": {
+    "fund_type": "fund",
+    "stages": ["series_a"],
+    "sectors": ["biotech"],
+    "geographies": ["us", "canada"],
+    "check_size_min_usd": 500000,
+    "check_size_max_usd": 1000000,
+    "business_models": ["saas"],
+    "thesis_summary": "Series A checks into life sciences tools and diagnostics across North America."
+  },
+  "raw_thesis": "Black Spruce Health backs Series A life sciences tools and diagnostics companies across the US and Canada with $500K to $1M checks alongside larger leads."
+}

@@ -110,7 +110,7 @@ export function ThesisEditor({
         status: "completed",
       });
       if (result.ok) {
-        toast("Thesis saved");
+        toast("Thesis saved. Your open deals are rescoring against it.");
         router.refresh();
       } else {
         setError(result.error);

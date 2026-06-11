@@ -23,7 +23,8 @@ import {
 
 // Normalize for substring comparison: lowercase, drop markdown emphasis, collapse
 // whitespace. Tolerates formatting differences without weakening the grounding.
-function norm(s: string): string {
+// Exported for Flow scoring, which grounds fit-analysis quotes the same way.
+export function norm(s: string): string {
   return s
     .toLowerCase()
     .replace(/[*_>#`~|]/g, "")
@@ -57,6 +58,18 @@ function segmentsOf(text: string): string[] {
     .split(/[.\n;!?]+/)
     .map((s) => s.trim())
     .filter(Boolean);
+}
+
+// The normalized injected-directive segments of a set of texts. Exported for
+// Flow scoring, which taints fit-analysis quotes against the same patterns.
+export function findTaintedSegments(texts: string[]): string[] {
+  const tainted: string[] = [];
+  for (const text of texts) {
+    for (const seg of segmentsOf(text)) {
+      if (INJECTION_RE.some((re) => re.test(seg))) tainted.push(norm(seg));
+    }
+  }
+  return tainted;
 }
 
 interface Ctx {

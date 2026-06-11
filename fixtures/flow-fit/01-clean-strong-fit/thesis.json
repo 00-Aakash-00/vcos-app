@@ -1,0 +1,15 @@
+{
+  "fields": {
+    "fund_type": "fund",
+    "stages": ["pre_seed", "seed"],
+    "sectors": ["fintech", "b2b_saas"],
+    "geographies": ["us", "canada"],
+    "check_size_min_usd": 500000,
+    "check_size_max_usd": 2000000,
+    "business_models": ["saas", "b2b"],
+    "traction_requirements": "At seed we want early revenue, ideally $200K+ ARR or strong usage growth with clear willingness to pay.",
+    "founder_preferences": "Technical or domain-expert founders; fintech operators who have lived the problem preferred.",
+    "thesis_summary": "We back software that modernizes financial infrastructure for mid-market businesses."
+  },
+  "raw_thesis": "Crestline Ventures backs pre-seed and seed fintech and B2B software companies in the US and Canada. We write $500K to $2M first checks into software that modernizes financial infrastructure for mid-market businesses: payments, reconciliation, treasury, lending rails, and the systems finance teams actually run on. We want early revenue at seed, ideally $200K or more in ARR, and founders who have lived the problem they are solving."
+}

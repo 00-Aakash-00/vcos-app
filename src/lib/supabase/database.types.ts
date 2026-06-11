@@ -297,6 +297,7 @@ export type Database = {
       };
       company_profiles: {
         Row: {
+          assigned_to: string | null;
           business_model: string | null;
           company_name: string | null;
           created_at: string;
@@ -319,6 +320,7 @@ export type Database = {
           website: string | null;
         };
         Insert: {
+          assigned_to?: string | null;
           business_model?: string | null;
           company_name?: string | null;
           created_at?: string;
@@ -341,6 +343,7 @@ export type Database = {
           website?: string | null;
         };
         Update: {
+          assigned_to?: string | null;
           business_model?: string | null;
           company_name?: string | null;
           created_at?: string;
@@ -363,6 +366,13 @@ export type Database = {
           website?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "company_profiles_assigned_to_fkey";
+            columns: ["assigned_to"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "company_profiles_fund_id_fkey";
             columns: ["fund_id"];
@@ -505,6 +515,116 @@ export type Database = {
           {
             foreignKeyName: "dd_runs_created_by_fkey";
             columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      deal_scores: {
+        Row: {
+          anti_thesis: Json;
+          band: string | null;
+          company_profile_id: string;
+          coverage_pct: number;
+          created_at: string;
+          dimensions: Json;
+          error: string | null;
+          finished_at: string | null;
+          fund_id: string | null;
+          id: string;
+          model: string | null;
+          pass_note: string | null;
+          pass_note_at: string | null;
+          profile_fingerprint: string | null;
+          rationale: string | null;
+          rubric_version: string | null;
+          score: number | null;
+          started_at: string | null;
+          status: string;
+          summary_line: string | null;
+          thesis_fingerprint: string | null;
+          thesis_id: string | null;
+          updated_at: string;
+          user_id: string | null;
+        };
+        Insert: {
+          anti_thesis?: Json;
+          band?: string | null;
+          company_profile_id: string;
+          coverage_pct?: number;
+          created_at?: string;
+          dimensions?: Json;
+          error?: string | null;
+          finished_at?: string | null;
+          fund_id?: string | null;
+          id?: string;
+          model?: string | null;
+          pass_note?: string | null;
+          pass_note_at?: string | null;
+          profile_fingerprint?: string | null;
+          rationale?: string | null;
+          rubric_version?: string | null;
+          score?: number | null;
+          started_at?: string | null;
+          status?: string;
+          summary_line?: string | null;
+          thesis_fingerprint?: string | null;
+          thesis_id?: string | null;
+          updated_at?: string;
+          user_id?: string | null;
+        };
+        Update: {
+          anti_thesis?: Json;
+          band?: string | null;
+          company_profile_id?: string;
+          coverage_pct?: number;
+          created_at?: string;
+          dimensions?: Json;
+          error?: string | null;
+          finished_at?: string | null;
+          fund_id?: string | null;
+          id?: string;
+          model?: string | null;
+          pass_note?: string | null;
+          pass_note_at?: string | null;
+          profile_fingerprint?: string | null;
+          rationale?: string | null;
+          rubric_version?: string | null;
+          score?: number | null;
+          started_at?: string | null;
+          status?: string;
+          summary_line?: string | null;
+          thesis_fingerprint?: string | null;
+          thesis_id?: string | null;
+          updated_at?: string;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "deal_scores_company_profile_id_fkey";
+            columns: ["company_profile_id"];
+            isOneToOne: false;
+            referencedRelation: "company_profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "deal_scores_fund_id_fkey";
+            columns: ["fund_id"];
+            isOneToOne: false;
+            referencedRelation: "funds";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "deal_scores_thesis_id_fkey";
+            columns: ["thesis_id"];
+            isOneToOne: false;
+            referencedRelation: "theses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "deal_scores_user_id_fkey";
+            columns: ["user_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];

@@ -1,4 +1,10 @@
-import type { DealSource, InboundAttachmentRef, InboundStatus } from "@/lib/inbound/deals";
+import type { DealFit } from "@/lib/flow/score/types";
+import type {
+  DealSource,
+  InboundAttachmentRef,
+  InboundDeal,
+  InboundStatus,
+} from "@/lib/inbound/deals";
 import type { Cell, CompanyProfileCells, FieldStatus } from "@/lib/inbound/types";
 
 // Presentation helpers shared by the inbound Flow + Clarity surfaces. Kept tiny
@@ -39,6 +45,74 @@ export const INBOUND_STATUS_META: Record<
   passed: { label: "Passed", tone: "muted" },
   failed: { label: "Failed", tone: "muted" },
 };
+
+// ---- Thesis fit (the Fit column + panel) -------------------------------------
+
+// How the Fit cell renders per score state. All plain ink: the single orange
+// lives on the drawer's ScoreMeter fill, never in repeating table cells.
+export type FitCellState =
+  | { kind: "score"; score: number; conflict: boolean; title: string }
+  | { kind: "label"; label: string; title: string }
+  | { kind: "stale"; score: number | null; title: string }
+  | { kind: "dash" };
+
+export function fitCell(fit: DealFit | null): FitCellState {
+  if (!fit) return { kind: "dash" };
+  switch (fit.status) {
+    case "scored":
+      return fit.score == null
+        ? { kind: "dash" }
+        : {
+            kind: "score",
+            score: fit.score,
+            conflict: fit.band === "conflict",
+            title:
+              fit.band === "conflict"
+                ? "Conflicts with your anti-thesis"
+                : (fit.summaryLine ?? "Fit with your thesis"),
+          };
+    case "insufficient":
+      return { kind: "label", label: "Needs info", title: "Not enough information to score" };
+    case "queued":
+    case "running":
+      return { kind: "label", label: "Scoring", title: "Scoring against your thesis" };
+    case "stale":
+      return {
+        kind: "stale",
+        score: fit.score,
+        title: "Rescoring against your updated thesis",
+      };
+    default:
+      return { kind: "dash" };
+  }
+}
+
+// Ranked-inbox order: scored (desc) -> scoring/stale -> needs-info -> unscored,
+// newest first within ties. Pure, so the view can sort without re-fetching.
+export function fitRank(deal: InboundDeal): number {
+  const fit = deal.fit;
+  if (!fit) return -3;
+  if (fit.status === "scored" && fit.score != null) return fit.score;
+  if (fit.status === "stale" && fit.score != null) return fit.score - 0.5; // old number, keeps its slot dimmed
+  if (fit.status === "queued" || fit.status === "running") return -1;
+  if (fit.status === "insufficient") return -2;
+  return -3; // failed/unscored
+}
+
+export function compareByFit(a: InboundDeal, b: InboundDeal): number {
+  const byRank = fitRank(b) - fitRank(a);
+  if (byRank !== 0) return byRank;
+  return b.receivedAt.localeCompare(a.receivedAt);
+}
+
+// True while any visible deal's score is still moving (drives the refresh poll).
+export function anyFitPending(deals: InboundDeal[]): boolean {
+  return deals.some(
+    (d) =>
+      d.fit &&
+      (d.fit.status === "queued" || d.fit.status === "running" || d.fit.status === "stale"),
+  );
+}
 
 // How a deal arrived. Surfaced as a small mono chip in the drawer header (and the
 // list where it fits): where the pitch came from, in plain words.
