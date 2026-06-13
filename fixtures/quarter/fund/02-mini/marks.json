@@ -1,0 +1,20 @@
+[
+  {
+    "positionId": "pos-01",
+    "name": "Foundry Lane Software, Inc.",
+    "asOf": "2024-12-31",
+    "markUsd": 1200000
+  },
+  {
+    "positionId": "pos-02",
+    "name": "Cobalt Harbor Analytics, Inc.",
+    "asOf": "2024-12-31",
+    "markUsd": 700000
+  },
+  {
+    "positionId": "pos-03",
+    "name": "Marrowstone Devices, Inc.",
+    "asOf": "2024-12-31",
+    "markUsd": 900000
+  }
+]

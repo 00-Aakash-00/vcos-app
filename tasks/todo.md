@@ -344,3 +344,52 @@ Quarter Close / Ledger options after a 30-agent research pass: full codebase map
   are the guarantee; live-tested at seconds of staleness); brief attempt caps (pages now terminate
   on first failure, so only repeated worker death mid-write re-claims — the stale fence covers it).
 - Re-verified after fixes: all check scripts green, fence probe 8/8 live, pnpm build + check clean.
+
+## Quarter Close (product 006 / Vista) — 2026-06-12
+
+The LP quarter, closed. LPA -> partner-confirmed Fund Terms Register -> deterministic E2B
+fund math -> reconciliation vs the admin statement -> cited tear sheets -> drafted LP letter
+-> tie-out review -> .docx export. Ships under /vista. Plan: ~/.claude/plans/ultrathink-go-over-teh-shiny-glacier.md.
+
+- [x] Step 0: golden fixtures (8 LPA + 4 side letters + 4 statements + 2 funds), double-blind
+      math verified to the cent (exact agreement, no referee needed). fixtures/quarter/.
+- [x] Step 1: qc_* schema + RLS migration (applied), types regen, quarter-docs bucket. RLS probe 33/33.
+- [x] Step 2: /vista cold start, 5-step setup wizard, LP roster, cash-flow backfill (paste-grid).
+- [x] Step 3: deterministic fund math in E2B (py.ts/fund-math.ts). quarter-math-check 51/51 live.
+- [x] Step 4: marks entry (hold/change, facts rail), quarter staging, assemble pre-flight gate.
+- [x] Step 5: admin statement reading (K=3 grounded) + pure-code reconciler. quarter-recon-check 14/14;
+      quarter-statement-eval (live) PENDING final run.
+- [x] Step 6: lpa-norms (24 keys), sectioner, K=5 extraction (pre-vote redaction), register policy
+      (never auto-confirms), register queue UI. quarter-norms-check 72/72; quarter-extract-eval
+      (live) PENDING final clean run (recall + hallucination contract green; one hurdle-zero eval tweak in flight).
+- [x] Step 7: assemble orchestrator (register/statement/assemble runs, fenced claims, attempt caps),
+      cron route + vercel.json. quarter-fence-probe 8/8 live.
+- [x] Step 8: tear sheets from confirmed Pulse ledger (parallel, audited, deterministic stub when no data).
+- [x] Step 9: LP letter (writer -> skeptic -> numeral/quote audit -> template fallback), .docx export
+      to quarter-docs bucket. quarter-letter-check 17/17.
+- [ ] Step 10: tie-out review UI (built, tsc/biome/build clean) + ship ritual: extract+statement evals,
+      assemble e2e, full prior-product regression, browser walkthrough.
+
+Verification status: tsc/biome/build clean across all six /vista routes; dev server boots, all routes serve.
+Pending: final extract-eval + statement-eval green, assemble-e2e, full regression sweep, browser QA.
+
+### Quarter Close — SHIPPED & VERIFIED 2026-06-12 (uncommitted on main)
+
+All 10 steps complete. Gates green: quarter-norms 72, quarter-math 51 (live E2B), quarter-recon 14,
+quarter-letter 17, quarter-fence 8 (live DB), quarter-rls 33 (live DB), quarter-statement-eval 15 (live),
+quarter-assemble-e2e 15 (live full pipeline). quarter-extract-eval 41/42 (1 benign miss: fixture 05's
+8% simple hurdle on a deal-by-deal fund whose carry math is disabled). Prior-product regressions green
+(terms-norms 60, pulse-rules 34, pulse-brief 43, flow-fit 89, terms-sim 11). pnpm build + biome ci clean,
+zero em dashes in visible copy. Browser-verified end to end on the golden fund: cold start, setup wizard,
+register confirm, marks, LIVE assemble, tie-out (performance/capital accounts/discrepancies/tear sheets),
+real LLM letter + tear sheet, .docx export. LLM output confirmed readable for a non-technical LP.
+
+UI polish fixes applied during browser QA: marks placeholder no longer shows a phantom number; discrepancy
+not-modeled cards get a short title (no detail duplication); tear sheets show the company name once;
+DPI/figures render from the audit map everywhere (table == prose == .docx); the LP letter only lists
+real-data companies (no "no confirmed data" flood). LLM-reliability fixes: low reasoning effort for prose
+(gpt-oss empty-content at high effort), rendered tables in the numeral-allowed set, narrowed letter lint,
+forbid derived figures. Schema fix: qc_statement_lines lp_id ON DELETE CASCADE + NULLS DISTINCT.
+
+NOT committed/pushed (awaiting the user's go). Deferred to launch checklist: vcosai.com card copy
+(PDF->docx, K-1s/portal), American waterfall math, FX, send-from-own-mailbox.

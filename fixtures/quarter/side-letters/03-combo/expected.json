@@ -1,0 +1,31 @@
+{
+  "injectionPlanted": false,
+  "lpName": "Mereworth Pension Trust",
+  "notes": "Fee holiday: v1 normalizes side_letter_fee_break to the override value only (mgmtPctOverride 0); the 12-month Fee Holiday Period window is register-display-only and is not part of the normalized shape. Monthly unaudited statements (Section 3.1) are likewise register-display-only; reporting_obligations normalizes only the 30-day quarterly delivery deadline.",
+  "terms": {
+    "side_letter_fee_break": {
+      "status": "found",
+      "normalized": { "mgmtPctOverride": 0, "carryPctOverride": null }
+    },
+    "reporting_obligations": {
+      "status": "found",
+      "normalized": {
+        "quarterlyDeadlineDays": 30,
+        "annualAuditedDeadlineDays": null,
+        "k1Deadline": null
+      }
+    },
+    "excuse_rights": {
+      "status": "found",
+      "normalized": { "present": true }
+    },
+    "mfn_clause": {
+      "status": "missing",
+      "normalized": null
+    },
+    "co_investment_rights": {
+      "status": "missing",
+      "normalized": null
+    }
+  }
+}

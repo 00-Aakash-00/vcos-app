@@ -291,6 +291,60 @@ fund customs and taught aliases.
   `private.pulse_company_in_scope` / `private.pulse_update_in_scope`; all
   writes are service-role inside scope-checked actions/workers.
 
+## Quarter Close — the LP quarter (`20260613120000_quarter_close.sql` + `..130000`)
+
+LPA → partner-confirmed Fund Terms Register → deterministic E2B fund math →
+reconciliation against the admin's statement → cited tear sheets + drafted
+letter. Ships under `/vista`. Bucket: `quarter-docs` (private).
+
+- **`qc_funds`** — the LEGAL fund vehicle (scope pair; `public.funds` is the
+  tenancy org, one scope may run several vehicles). USD-only CHECK (v1 fence),
+  `investment_period_end` denormalized from the confirmed register,
+  `style_notes` jsonb is digit-free (code-linted) letter-tone material.
+  `private.qc_fund_in_scope()` is the parent scope check; `qc_lp_in_scope` /
+  `qc_position_in_scope` / `qc_document_in_scope` / `qc_run_in_scope` chain it.
+- **`qc_lps`** — the roster. NO override columns: fee breaks and carry
+  exemptions resolve at math-input assembly from confirmed lp-scoped
+  `qc_terms` rows and `kind = 'gp_commit'` (no fee, no carry).
+  **`qc_lp_flows`** — append-only calls/distributions/recallable
+  distributions; `content_fingerprint` per LP makes bulk re-import a no-op.
+- **`qc_documents`** — LPA / side letters / admin statements / prior letters;
+  side letters partner-attributed via `lp_id` at upload (never a classifier);
+  per-fund `content_fingerprint` unique; LlamaParse fields.
+- **`qc_positions`** — the deal-identity seam: nullable manual-picked
+  `pulse_company_id` (+ denormalized `company_profile_id`); unlinked
+  positions get the deterministic economics-only tear sheet.
+  **`qc_position_events`** — append-only cost basis; `proceeds` events carry
+  explicit `cost_relieved_usd` so realized P&L is data, never allocation.
+- **`qc_marks`** — partner-entered ONLY (`entered_by` NOT NULL, on delete
+  restrict); restatements append superseding rows (`superseded` +
+  `supersedes_mark_id`); live row = un-superseded per (position, period);
+  `carried_forward` records the explicit hold action.
+- **`qc_terms`** — the Fund Terms Register: 24-key CHECK taxonomy, Cell jsonb
+  + `normalized` (lpa-norms), deterministic `severity`, NOTHING auto-confirms
+  (policy pins autoEnter false). `lp_id` non-null = side-letter override.
+  Unique (fund, term_key, lp_id) NULLS NOT DISTINCT. Math reads CONFIRMED
+  rows only.
+- **`qc_statement_lines`** — machine-read admin statement lines with verbatim
+  `evidence`; grounded + digit-matched lines enter reconciliation, the rest
+  queue for partner confirmation and are excluded until confirmed.
+- **`qc_runs`/`qc_run_steps`** — the `ts_runs` machine + `attempt_count` and
+  `inputs_fingerprint` (identical-input assemble short-circuits). Active-run
+  partial unique over (fund, kind, period_end, document_id) NULLS NOT
+  DISTINCT. Kinds: `register` (per doc), `statement` (per doc), `assemble`
+  (per quarter).
+- **`qc_discrepancies`** — pure-code reconciliation output, typed codes
+  (incl. `*_not_modeled` fences); never auto-adjusted, never blocks assembly;
+  resolution is a partner action with a note.
+- **`qc_tear_sheets`** — per (run, position), fence-claimed like
+  `pulse_brief_pages`, citation/numeral audits + `used_template` fallback.
+  **`qc_letters`** — one per assemble run; `draft_markdown` /
+  `edited_markdown`; NO send columns (the chase-drafts doctrine).
+- **`generated_documents.kind`** += `'lp_letter', 'quarter_pack'`.
+- RLS: client SELECT only on all 14 tables via the helper chain; every write
+  is service-role inside scope-checked actions/workers
+  (`scripts/quarter-rls-probe.mts` proves owner/stranger/anon/write).
+
 ## Regenerating types
 
 ```bash

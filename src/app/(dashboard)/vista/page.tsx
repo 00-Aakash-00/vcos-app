@@ -1,20 +1,23 @@
-import { LayoutDashboard } from "lucide-react";
 import type { Metadata } from "next";
-import { ComingSoon } from "@/components/dashboard/coming-soon";
+import { QuarterBoard } from "@/components/vista/quarter-board";
+import { VistaColdStart } from "@/components/vista/vista-cold-start";
+import { latestCompletedQuarterEnd } from "@/lib/quarter/period";
+import { getVehicle } from "@/lib/quarter/queries";
 
 export const metadata: Metadata = {
   title: "Vista",
-  description: "One dashboard. LPs included.",
+  description: "The quarter, closed. LPs included.",
 };
 
-export default function VistaPage() {
-  return (
-    <ComingSoon
-      product="Vista"
-      tagline="One dashboard. LPs included."
-      body="Every position and metric, with LP reports in one click. Landing soon."
-      icon={LayoutDashboard}
-      figure="004"
-    />
-  );
+export default async function VistaPage() {
+  const vehicle = await getVehicle();
+
+  if (!vehicle) {
+    return <VistaColdStart />;
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+  const currentQuarterEnd = latestCompletedQuarterEnd(today);
+
+  return <QuarterBoard vehicle={vehicle} currentQuarterEnd={currentQuarterEnd} />;
 }

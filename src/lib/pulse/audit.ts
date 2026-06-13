@@ -29,24 +29,33 @@ export function auditQuotes(prose: string, corpus: string[], tainted: string[]):
 
 // ---- numeral audit -------------------------------------------------------------------
 
-// Tokens that read as numbers in prose: $1.3M, 210k, 12.5%, 14, 1,200,000.
-const NUMERAL_RE = /\$?\d[\d,]*(?:\.\d+)?\s*(?:%|[kKmMbB]\b)?/g;
+// Tokens that read as numbers in prose: $1.3M, 210k, 12.5%, 2.4x, 14, 1,200,000.
+// The trailing 'x' is a multiple (MOIC/DPI/TVPI) and MUST be captured: without
+// it, a fabricated "3x" would tokenize as a bare "3" and slip through the
+// small-integer skip in auditNumerals, shipping an invented multiple.
+const NUMERAL_RE = /\$?\d[\d,]*(?:\.\d+)?\s*(?:%|[xX]\b|[kKmMbB]\b)?/g;
 
-// Canonical forms a numeric token can take for membership checks.
+// Canonical forms a numeric token can take for membership checks. Decimals are
+// normalized ("2.40" -> "2.4") so equivalent forms compare equal. A multiple
+// ("x") stays anchored to "{core}x" and is NOT reduced to its bare core: that
+// keeps legit multiples grounding against the rendered "X.XXx" table cells
+// while a fabricated "3x" can no longer ground against an unrelated bare "3".
 function canonicalize(token: string): string[] {
   const cleaned = token.replace(/[$,\s]/g, "").toLowerCase();
   const out = new Set<string>([cleaned]);
-  const m = cleaned.match(/^(\d+(?:\.\d+)?)(%|k|m|b)?$/);
+  const m = cleaned.match(/^(\d+(?:\.\d+)?)(%|x|k|m|b)?$/);
   if (m) {
-    const n = Number(m[1]);
-    const mult = m[2] === "k" ? 1e3 : m[2] === "m" ? 1e6 : m[2] === "b" ? 1e9 : 1;
-    if (m[2] && m[2] !== "%") {
-      out.add(String(n * mult)); // 1.3m -> 1300000
-      out.add(`${m[1]}${m[2]}`);
+    const core = String(Number(m[1])); // "2.40" -> "2.4"
+    const suffix = m[2];
+    if (suffix === "k" || suffix === "m" || suffix === "b") {
+      const mult = suffix === "k" ? 1e3 : suffix === "m" ? 1e6 : 1e9;
+      out.add(String(Number(m[1]) * mult)); // 1.3m -> 1300000
+      out.add(`${core}${suffix}`); // normalized "1.3m"
+    } else if (suffix === "x") {
+      out.add(`${core}x`); // "2.40x" -> "2.4x"; never the bare "2.4"
     } else {
-      out.add(m[1]); // bare or percent: the numeric core
+      out.add(core); // bare number or percent: the numeric core
     }
-    out.add(m[1]);
   }
   return [...out];
 }

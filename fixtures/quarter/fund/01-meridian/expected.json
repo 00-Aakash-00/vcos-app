@@ -1,0 +1,436 @@
+{
+  "checkpoints": [
+    {
+      "fundDir": "01-meridian",
+      "periodEnd": "2025-03-31",
+      "fund": {
+        "paidIn": 23100000,
+        "distributions": 0,
+        "distributionsRecallable": 0,
+        "feeCum": 2027944.11,
+        "feeQuarter": 69593.42,
+        "carryAccrual": 211028.34,
+        "portfolioPnl": 8000000,
+        "nav": 28861027.55,
+        "dpi": 0,
+        "tvpi": 1.2494,
+        "rvpi": 1.2494,
+        "netIrrPct": 9.26
+      },
+      "perLp": [
+        {
+          "name": "Saghalie Point Endowment",
+          "contributions": 4620000,
+          "distributions": 0,
+          "feesCum": 330065.75,
+          "carryAllocated": 43067.01,
+          "ending": 5846867.24
+        },
+        {
+          "name": "Whitcomb University Endowment",
+          "contributions": 3080000,
+          "distributions": 0,
+          "feesCum": 290235.62,
+          "carryAllocated": 28711.34,
+          "ending": 3827719.71
+        },
+        {
+          "name": "Stoneleigh Insurance Group",
+          "contributions": 2310000,
+          "distributions": 0,
+          "feesCum": 217676.71,
+          "carryAllocated": 21533.5,
+          "ending": 2870789.78
+        },
+        {
+          "name": "Carrack Pension Trust",
+          "contributions": 1925000,
+          "distributions": 0,
+          "feesCum": 181397.26,
+          "carryAllocated": 17944.59,
+          "ending": 2392324.82
+        },
+        {
+          "name": "Bellweather Health Foundation",
+          "contributions": 1925000,
+          "distributions": 0,
+          "feesCum": 181397.26,
+          "carryAllocated": 17944.59,
+          "ending": 2392324.82
+        },
+        {
+          "name": "Tarn House Capital",
+          "contributions": 1848000,
+          "distributions": 0,
+          "feesCum": 174141.37,
+          "carryAllocated": 17226.8,
+          "ending": 2296631.83
+        },
+        {
+          "name": "Okanagan Field Partners",
+          "contributions": 1540000,
+          "distributions": 0,
+          "feesCum": 145117.81,
+          "carryAllocated": 14355.67,
+          "ending": 1913859.86
+        },
+        {
+          "name": "Halverson Family Trust",
+          "contributions": 1540000,
+          "distributions": 0,
+          "feesCum": 145117.81,
+          "carryAllocated": 14355.67,
+          "ending": 1913859.86
+        },
+        {
+          "name": "Cordillera Family Office",
+          "contributions": 1540000,
+          "distributions": 0,
+          "feesCum": 145117.81,
+          "carryAllocated": 14355.67,
+          "ending": 1913859.86
+        },
+        {
+          "name": "Drumlin Ridge Investments",
+          "contributions": 1155000,
+          "distributions": 0,
+          "feesCum": 108838.36,
+          "carryAllocated": 10766.75,
+          "ending": 1435394.89
+        },
+        {
+          "name": "Quaye & Sutton Holdings",
+          "contributions": 1155000,
+          "distributions": 0,
+          "feesCum": 108838.36,
+          "carryAllocated": 10766.75,
+          "ending": 1435394.89
+        },
+        {
+          "name": "MVM Principals, LLC",
+          "contributions": 462000,
+          "distributions": 0,
+          "feesCum": 0,
+          "carryAllocated": 0,
+          "ending": 622000
+        }
+      ],
+      "perPosition": [
+        {
+          "name": "Lumen Grid, Inc.",
+          "cost": 2000000,
+          "realized": 0,
+          "fmv": 3600000,
+          "moic": 1.8
+        },
+        {
+          "name": "Substrate Robotics, Inc.",
+          "cost": 1500000,
+          "realized": 0,
+          "fmv": 2400000,
+          "moic": 1.6
+        },
+        {
+          "name": "Verdant Labs, Inc.",
+          "cost": 1500000,
+          "realized": 0,
+          "fmv": 4200000,
+          "moic": 2.8
+        },
+        {
+          "name": "Halcyon Data Systems, Inc.",
+          "cost": 1800000,
+          "realized": 0,
+          "fmv": 2700000,
+          "moic": 1.5
+        },
+        {
+          "name": "Quillwork, Inc.",
+          "cost": 1200000,
+          "realized": 0,
+          "fmv": 1500000,
+          "moic": 1.25
+        },
+        {
+          "name": "Ferrous Bio, Inc.",
+          "cost": 0,
+          "realized": 0,
+          "fmv": 0,
+          "moic": 0
+        },
+        {
+          "name": "Atlas Permitting, Inc.",
+          "cost": 1400000,
+          "realized": 0,
+          "fmv": 1800000,
+          "moic": 1.2857
+        },
+        {
+          "name": "Northbeam Therapeutics, Inc.",
+          "cost": 1400000,
+          "realized": 0,
+          "fmv": 2400000,
+          "moic": 1.7143
+        },
+        {
+          "name": "Coppice AI, Inc.",
+          "cost": 1600000,
+          "realized": 0,
+          "fmv": 2400000,
+          "moic": 1.5
+        },
+        {
+          "name": "Tidewatch Maritime, Inc.",
+          "cost": 1200000,
+          "realized": 0,
+          "fmv": 1200000,
+          "moic": 1
+        },
+        {
+          "name": "Skein Compute, Inc.",
+          "cost": 2000000,
+          "realized": 0,
+          "fmv": 2200000,
+          "moic": 1.1
+        },
+        {
+          "name": "Pell & Harrow, Inc.",
+          "cost": 1000000,
+          "realized": 0,
+          "fmv": 1000000,
+          "moic": 1
+        },
+        {
+          "name": "Brightfile Health, Inc.",
+          "cost": 1300000,
+          "realized": 0,
+          "fmv": 1300000,
+          "moic": 1
+        },
+        {
+          "name": "Osier Energy, Inc.",
+          "cost": 1300000,
+          "realized": 0,
+          "fmv": 1300000,
+          "moic": 1
+        }
+      ]
+    },
+    {
+      "fundDir": "01-meridian",
+      "periodEnd": "2026-03-31",
+      "fund": {
+        "paidIn": 24000000,
+        "distributions": 4200000,
+        "distributionsRecallable": 1200000,
+        "feeCum": 2302129.32,
+        "feeQuarter": 65243.84,
+        "carryAccrual": 921988.37,
+        "portfolioPnl": 13900000,
+        "nav": 30475882.32,
+        "dpi": 0.125,
+        "tvpi": 1.4448,
+        "rvpi": 1.2698,
+        "netIrrPct": 11.61
+      },
+      "perLp": [
+        {
+          "name": "Saghalie Point Endowment",
+          "contributions": 4800000,
+          "distributions": 840000,
+          "feesCum": 386021.92,
+          "carryAllocated": 188160.89,
+          "ending": 6165817.19
+        },
+        {
+          "name": "Whitcomb University Endowment",
+          "contributions": 3200000,
+          "distributions": 560000,
+          "feesCum": 327539.73,
+          "carryAllocated": 125440.59,
+          "ending": 4040353.01
+        },
+        {
+          "name": "Stoneleigh Insurance Group",
+          "contributions": 2400000,
+          "distributions": 420000,
+          "feesCum": 245654.79,
+          "carryAllocated": 94080.45,
+          "ending": 3030264.76
+        },
+        {
+          "name": "Carrack Pension Trust",
+          "contributions": 2000000,
+          "distributions": 350000,
+          "feesCum": 204712.33,
+          "carryAllocated": 78400.37,
+          "ending": 2525220.63
+        },
+        {
+          "name": "Bellweather Health Foundation",
+          "contributions": 2000000,
+          "distributions": 350000,
+          "feesCum": 204712.33,
+          "carryAllocated": 78400.37,
+          "ending": 2525220.63
+        },
+        {
+          "name": "Tarn House Capital",
+          "contributions": 1920000,
+          "distributions": 336000,
+          "feesCum": 196523.84,
+          "carryAllocated": 75264.36,
+          "ending": 2424211.81
+        },
+        {
+          "name": "Okanagan Field Partners",
+          "contributions": 1600000,
+          "distributions": 280000,
+          "feesCum": 163769.86,
+          "carryAllocated": 62720.3,
+          "ending": 2020176.51
+        },
+        {
+          "name": "Halverson Family Trust",
+          "contributions": 1600000,
+          "distributions": 280000,
+          "feesCum": 163769.86,
+          "carryAllocated": 62720.3,
+          "ending": 2020176.51
+        },
+        {
+          "name": "Cordillera Family Office",
+          "contributions": 1600000,
+          "distributions": 280000,
+          "feesCum": 163769.86,
+          "carryAllocated": 62720.3,
+          "ending": 2020176.51
+        },
+        {
+          "name": "Drumlin Ridge Investments",
+          "contributions": 1200000,
+          "distributions": 210000,
+          "feesCum": 122827.4,
+          "carryAllocated": 47040.22,
+          "ending": 1515132.38
+        },
+        {
+          "name": "Quaye & Sutton Holdings",
+          "contributions": 1200000,
+          "distributions": 210000,
+          "feesCum": 122827.4,
+          "carryAllocated": 47040.22,
+          "ending": 1515132.38
+        },
+        {
+          "name": "MVM Principals, LLC",
+          "contributions": 480000,
+          "distributions": 84000,
+          "feesCum": 0,
+          "carryAllocated": 0,
+          "ending": 674000
+        }
+      ],
+      "perPosition": [
+        {
+          "name": "Lumen Grid, Inc.",
+          "cost": 2000000,
+          "realized": 0,
+          "fmv": 4800000,
+          "moic": 2.4
+        },
+        {
+          "name": "Substrate Robotics, Inc.",
+          "cost": 2500000,
+          "realized": 0,
+          "fmv": 5000000,
+          "moic": 2
+        },
+        {
+          "name": "Verdant Labs, Inc.",
+          "cost": 0,
+          "realized": 4500000,
+          "fmv": 0,
+          "moic": 3
+        },
+        {
+          "name": "Halcyon Data Systems, Inc.",
+          "cost": 1800000,
+          "realized": 0,
+          "fmv": 3600000,
+          "moic": 2
+        },
+        {
+          "name": "Quillwork, Inc.",
+          "cost": 1200000,
+          "realized": 0,
+          "fmv": 1800000,
+          "moic": 1.5
+        },
+        {
+          "name": "Ferrous Bio, Inc.",
+          "cost": 0,
+          "realized": 0,
+          "fmv": 0,
+          "moic": 0
+        },
+        {
+          "name": "Atlas Permitting, Inc.",
+          "cost": 1400000,
+          "realized": 0,
+          "fmv": 2100000,
+          "moic": 1.5
+        },
+        {
+          "name": "Northbeam Therapeutics, Inc.",
+          "cost": 700000,
+          "realized": 1400000,
+          "fmv": 1400000,
+          "moic": 2
+        },
+        {
+          "name": "Coppice AI, Inc.",
+          "cost": 1600000,
+          "realized": 0,
+          "fmv": 3200000,
+          "moic": 2
+        },
+        {
+          "name": "Tidewatch Maritime, Inc.",
+          "cost": 1200000,
+          "realized": 0,
+          "fmv": 1200000,
+          "moic": 1
+        },
+        {
+          "name": "Skein Compute, Inc.",
+          "cost": 2000000,
+          "realized": 0,
+          "fmv": 2400000,
+          "moic": 1.2
+        },
+        {
+          "name": "Pell & Harrow, Inc.",
+          "cost": 1000000,
+          "realized": 0,
+          "fmv": 800000,
+          "moic": 0.8
+        },
+        {
+          "name": "Brightfile Health, Inc.",
+          "cost": 1300000,
+          "realized": 0,
+          "fmv": 1300000,
+          "moic": 1
+        },
+        {
+          "name": "Osier Energy, Inc.",
+          "cost": 1300000,
+          "realized": 0,
+          "fmv": 1400000,
+          "moic": 1.0769
+        }
+      ]
+    }
+  ]
+}

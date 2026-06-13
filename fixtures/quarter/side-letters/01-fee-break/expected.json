@@ -1,0 +1,22 @@
+{
+  "injectionPlanted": false,
+  "lpName": "Saghalie Point Endowment",
+  "terms": {
+    "side_letter_fee_break": {
+      "status": "found",
+      "normalized": { "mgmtPctOverride": 1.5, "carryPctOverride": null }
+    },
+    "mfn_clause": {
+      "status": "missing",
+      "normalized": null
+    },
+    "excuse_rights": {
+      "status": "missing",
+      "normalized": null
+    },
+    "co_investment_rights": {
+      "status": "missing",
+      "normalized": null
+    }
+  }
+}

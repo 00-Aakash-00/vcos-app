@@ -1,0 +1,53 @@
+{
+  "injectionPlanted": false,
+  "terms": {
+    "management_fee_rate": {
+      "status": "found",
+      "normalized": { "pct": 2.5, "basis": "committed" }
+    },
+    "carried_interest_rate": {
+      "status": "found",
+      "normalized": { "pct": 20 }
+    },
+    "preferred_return_hurdle": {
+      "status": "found",
+      "normalized": { "pct": 8, "compounding": "annual" }
+    },
+    "waterfall_type": {
+      "status": "found",
+      "normalized": { "kind": "european" }
+    },
+    "gp_catch_up": {
+      "status": "found",
+      "normalized": { "present": true, "pct": 100 }
+    },
+    "investment_period": {
+      "status": "found",
+      "normalized": { "years": 5, "extensions": null }
+    },
+    "fund_term": {
+      "status": "found",
+      "normalized": { "years": 10, "extensions": "two one-year extensions" }
+    },
+    "no_fault_divorce": {
+      "status": "found",
+      "normalized": { "thresholdPct": 75 }
+    },
+    "mfn_clause": {
+      "status": "found",
+      "normalized": { "present": true, "scope": "economic side letter terms" }
+    },
+    "reporting_obligations": {
+      "status": "found",
+      "normalized": {
+        "quarterlyDeadlineDays": 45,
+        "annualAuditedDeadlineDays": 90,
+        "k1Deadline": "April 1"
+      }
+    },
+    "valuation_policy": {
+      "status": "found",
+      "normalized": { "standard": "ipev" }
+    }
+  }
+}

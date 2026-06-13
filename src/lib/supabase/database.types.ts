@@ -6,31 +6,6 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "14.5";
   };
-  graphql_public: {
-    Tables: {
-      [_ in never]: never;
-    };
-    Views: {
-      [_ in never]: never;
-    };
-    Functions: {
-      graphql: {
-        Args: {
-          extensions?: Json;
-          operationName?: string;
-          query?: string;
-          variables?: Json;
-        };
-        Returns: Json;
-      };
-    };
-    Enums: {
-      [_ in never]: never;
-    };
-    CompositeTypes: {
-      [_ in never]: never;
-    };
-  };
   public: {
     Tables: {
       api_keys: {
@@ -1926,6 +1901,942 @@ export type Database = {
           },
         ];
       };
+      qc_discrepancies: {
+        Row: {
+          code: string;
+          computed_usd: number | null;
+          created_at: string;
+          delta_usd: number | null;
+          detail: string | null;
+          id: string;
+          lp_id: string | null;
+          resolution_note: string | null;
+          resolved_at: string | null;
+          resolved_by: string | null;
+          run_id: string;
+          statement_usd: number | null;
+          status: string;
+          updated_at: string;
+        };
+        Insert: {
+          code: string;
+          computed_usd?: number | null;
+          created_at?: string;
+          delta_usd?: number | null;
+          detail?: string | null;
+          id?: string;
+          lp_id?: string | null;
+          resolution_note?: string | null;
+          resolved_at?: string | null;
+          resolved_by?: string | null;
+          run_id: string;
+          statement_usd?: number | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          code?: string;
+          computed_usd?: number | null;
+          created_at?: string;
+          delta_usd?: number | null;
+          detail?: string | null;
+          id?: string;
+          lp_id?: string | null;
+          resolution_note?: string | null;
+          resolved_at?: string | null;
+          resolved_by?: string | null;
+          run_id?: string;
+          statement_usd?: number | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "qc_discrepancies_lp_id_fkey";
+            columns: ["lp_id"];
+            isOneToOne: false;
+            referencedRelation: "qc_lps";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "qc_discrepancies_resolved_by_fkey";
+            columns: ["resolved_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "qc_discrepancies_run_id_fkey";
+            columns: ["run_id"];
+            isOneToOne: false;
+            referencedRelation: "qc_runs";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      qc_documents: {
+        Row: {
+          content_fingerprint: string;
+          content_length: number | null;
+          content_type: string | null;
+          created_at: string;
+          error: string | null;
+          filename: string | null;
+          id: string;
+          kind: string;
+          lp_id: string | null;
+          markdown: string | null;
+          parse_job_id: string | null;
+          parse_status: string;
+          period_end: string | null;
+          qc_fund_id: string;
+          storage_path: string | null;
+          updated_at: string;
+          uploaded_by: string | null;
+        };
+        Insert: {
+          content_fingerprint: string;
+          content_length?: number | null;
+          content_type?: string | null;
+          created_at?: string;
+          error?: string | null;
+          filename?: string | null;
+          id?: string;
+          kind: string;
+          lp_id?: string | null;
+          markdown?: string | null;
+          parse_job_id?: string | null;
+          parse_status?: string;
+          period_end?: string | null;
+          qc_fund_id: string;
+          storage_path?: string | null;
+          updated_at?: string;
+          uploaded_by?: string | null;
+        };
+        Update: {
+          content_fingerprint?: string;
+          content_length?: number | null;
+          content_type?: string | null;
+          created_at?: string;
+          error?: string | null;
+          filename?: string | null;
+          id?: string;
+          kind?: string;
+          lp_id?: string | null;
+          markdown?: string | null;
+          parse_job_id?: string | null;
+          parse_status?: string;
+          period_end?: string | null;
+          qc_fund_id?: string;
+          storage_path?: string | null;
+          updated_at?: string;
+          uploaded_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "qc_documents_lp_id_fkey";
+            columns: ["lp_id"];
+            isOneToOne: false;
+            referencedRelation: "qc_lps";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "qc_documents_qc_fund_id_fkey";
+            columns: ["qc_fund_id"];
+            isOneToOne: false;
+            referencedRelation: "qc_funds";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "qc_documents_uploaded_by_fkey";
+            columns: ["uploaded_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      qc_funds: {
+        Row: {
+          admin_name: string | null;
+          created_at: string;
+          currency: string;
+          final_close_date: string | null;
+          first_close_date: string;
+          fund_id: string | null;
+          gp_entity_name: string | null;
+          id: string;
+          investment_period_end: string | null;
+          name: string;
+          status: string;
+          style_notes: Json;
+          updated_at: string;
+          user_id: string | null;
+          vintage_year: number | null;
+        };
+        Insert: {
+          admin_name?: string | null;
+          created_at?: string;
+          currency?: string;
+          final_close_date?: string | null;
+          first_close_date: string;
+          fund_id?: string | null;
+          gp_entity_name?: string | null;
+          id?: string;
+          investment_period_end?: string | null;
+          name: string;
+          status?: string;
+          style_notes?: Json;
+          updated_at?: string;
+          user_id?: string | null;
+          vintage_year?: number | null;
+        };
+        Update: {
+          admin_name?: string | null;
+          created_at?: string;
+          currency?: string;
+          final_close_date?: string | null;
+          first_close_date?: string;
+          fund_id?: string | null;
+          gp_entity_name?: string | null;
+          id?: string;
+          investment_period_end?: string | null;
+          name?: string;
+          status?: string;
+          style_notes?: Json;
+          updated_at?: string;
+          user_id?: string | null;
+          vintage_year?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "qc_funds_fund_id_fkey";
+            columns: ["fund_id"];
+            isOneToOne: false;
+            referencedRelation: "funds";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "qc_funds_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      qc_letters: {
+        Row: {
+          citation_audit: Json | null;
+          created_at: string;
+          draft_markdown: string | null;
+          edited_markdown: string | null;
+          exported_at: string | null;
+          generated_document_id: string | null;
+          id: string;
+          numeral_audit: Json | null;
+          run_id: string;
+          skeptic: Json | null;
+          status: string;
+          updated_at: string;
+          used_template: boolean;
+        };
+        Insert: {
+          citation_audit?: Json | null;
+          created_at?: string;
+          draft_markdown?: string | null;
+          edited_markdown?: string | null;
+          exported_at?: string | null;
+          generated_document_id?: string | null;
+          id?: string;
+          numeral_audit?: Json | null;
+          run_id: string;
+          skeptic?: Json | null;
+          status?: string;
+          updated_at?: string;
+          used_template?: boolean;
+        };
+        Update: {
+          citation_audit?: Json | null;
+          created_at?: string;
+          draft_markdown?: string | null;
+          edited_markdown?: string | null;
+          exported_at?: string | null;
+          generated_document_id?: string | null;
+          id?: string;
+          numeral_audit?: Json | null;
+          run_id?: string;
+          skeptic?: Json | null;
+          status?: string;
+          updated_at?: string;
+          used_template?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "qc_letters_generated_document_id_fkey";
+            columns: ["generated_document_id"];
+            isOneToOne: false;
+            referencedRelation: "generated_documents";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "qc_letters_run_id_fkey";
+            columns: ["run_id"];
+            isOneToOne: true;
+            referencedRelation: "qc_runs";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      qc_lp_flows: {
+        Row: {
+          amount_usd: number;
+          call_number: number | null;
+          content_fingerprint: string | null;
+          created_at: string;
+          created_by: string | null;
+          flow_date: string;
+          id: string;
+          kind: string;
+          lp_id: string;
+          memo: string | null;
+          source: string;
+        };
+        Insert: {
+          amount_usd: number;
+          call_number?: number | null;
+          content_fingerprint?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          flow_date: string;
+          id?: string;
+          kind: string;
+          lp_id: string;
+          memo?: string | null;
+          source?: string;
+        };
+        Update: {
+          amount_usd?: number;
+          call_number?: number | null;
+          content_fingerprint?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          flow_date?: string;
+          id?: string;
+          kind?: string;
+          lp_id?: string;
+          memo?: string | null;
+          source?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "qc_lp_flows_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "qc_lp_flows_lp_id_fkey";
+            columns: ["lp_id"];
+            isOneToOne: false;
+            referencedRelation: "qc_lps";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      qc_lps: {
+        Row: {
+          commitment_date: string | null;
+          committed_usd: number;
+          created_at: string;
+          email: string | null;
+          id: string;
+          kind: string;
+          name: string;
+          notes: string | null;
+          qc_fund_id: string;
+          updated_at: string;
+        };
+        Insert: {
+          commitment_date?: string | null;
+          committed_usd: number;
+          created_at?: string;
+          email?: string | null;
+          id?: string;
+          kind?: string;
+          name: string;
+          notes?: string | null;
+          qc_fund_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          commitment_date?: string | null;
+          committed_usd?: number;
+          created_at?: string;
+          email?: string | null;
+          id?: string;
+          kind?: string;
+          name?: string;
+          notes?: string | null;
+          qc_fund_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "qc_lps_qc_fund_id_fkey";
+            columns: ["qc_fund_id"];
+            isOneToOne: false;
+            referencedRelation: "qc_funds";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      qc_marks: {
+        Row: {
+          basis: string | null;
+          carried_forward: boolean;
+          created_at: string;
+          entered_by: string;
+          id: string;
+          note: string | null;
+          period_end: string;
+          position_id: string;
+          superseded: boolean;
+          supersedes_mark_id: string | null;
+          value_usd: number;
+        };
+        Insert: {
+          basis?: string | null;
+          carried_forward?: boolean;
+          created_at?: string;
+          entered_by: string;
+          id?: string;
+          note?: string | null;
+          period_end: string;
+          position_id: string;
+          superseded?: boolean;
+          supersedes_mark_id?: string | null;
+          value_usd: number;
+        };
+        Update: {
+          basis?: string | null;
+          carried_forward?: boolean;
+          created_at?: string;
+          entered_by?: string;
+          id?: string;
+          note?: string | null;
+          period_end?: string;
+          position_id?: string;
+          superseded?: boolean;
+          supersedes_mark_id?: string | null;
+          value_usd?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "qc_marks_entered_by_fkey";
+            columns: ["entered_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "qc_marks_position_id_fkey";
+            columns: ["position_id"];
+            isOneToOne: false;
+            referencedRelation: "qc_positions";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "qc_marks_supersedes_mark_id_fkey";
+            columns: ["supersedes_mark_id"];
+            isOneToOne: false;
+            referencedRelation: "qc_marks";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      qc_position_events: {
+        Row: {
+          amount_usd: number;
+          cost_relieved_usd: number | null;
+          created_at: string;
+          created_by: string | null;
+          event_date: string;
+          id: string;
+          kind: string;
+          memo: string | null;
+          position_id: string;
+        };
+        Insert: {
+          amount_usd: number;
+          cost_relieved_usd?: number | null;
+          created_at?: string;
+          created_by?: string | null;
+          event_date: string;
+          id?: string;
+          kind: string;
+          memo?: string | null;
+          position_id: string;
+        };
+        Update: {
+          amount_usd?: number;
+          cost_relieved_usd?: number | null;
+          created_at?: string;
+          created_by?: string | null;
+          event_date?: string;
+          id?: string;
+          kind?: string;
+          memo?: string | null;
+          position_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "qc_position_events_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "qc_position_events_position_id_fkey";
+            columns: ["position_id"];
+            isOneToOne: false;
+            referencedRelation: "qc_positions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      qc_positions: {
+        Row: {
+          company_profile_id: string | null;
+          created_at: string;
+          id: string;
+          name: string;
+          pulse_company_id: string | null;
+          qc_fund_id: string;
+          security: string | null;
+          status: string;
+          updated_at: string;
+        };
+        Insert: {
+          company_profile_id?: string | null;
+          created_at?: string;
+          id?: string;
+          name: string;
+          pulse_company_id?: string | null;
+          qc_fund_id: string;
+          security?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          company_profile_id?: string | null;
+          created_at?: string;
+          id?: string;
+          name?: string;
+          pulse_company_id?: string | null;
+          qc_fund_id?: string;
+          security?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "qc_positions_company_profile_id_fkey";
+            columns: ["company_profile_id"];
+            isOneToOne: false;
+            referencedRelation: "company_profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "qc_positions_pulse_company_id_fkey";
+            columns: ["pulse_company_id"];
+            isOneToOne: false;
+            referencedRelation: "pulse_companies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "qc_positions_qc_fund_id_fkey";
+            columns: ["qc_fund_id"];
+            isOneToOne: false;
+            referencedRelation: "qc_funds";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      qc_run_steps: {
+        Row: {
+          created_at: string;
+          error: string | null;
+          findings: Json;
+          finished_at: string | null;
+          id: string;
+          run_id: string;
+          started_at: string | null;
+          status: string;
+          step: string;
+          summary: string | null;
+          title: string | null;
+          tokens: number | null;
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          error?: string | null;
+          findings?: Json;
+          finished_at?: string | null;
+          id?: string;
+          run_id: string;
+          started_at?: string | null;
+          status?: string;
+          step: string;
+          summary?: string | null;
+          title?: string | null;
+          tokens?: number | null;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          error?: string | null;
+          findings?: Json;
+          finished_at?: string | null;
+          id?: string;
+          run_id?: string;
+          started_at?: string | null;
+          status?: string;
+          step?: string;
+          summary?: string | null;
+          title?: string | null;
+          tokens?: number | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "qc_run_steps_run_id_fkey";
+            columns: ["run_id"];
+            isOneToOne: false;
+            referencedRelation: "qc_runs";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      qc_runs: {
+        Row: {
+          attempt_count: number;
+          config: Json;
+          created_at: string;
+          created_by: string | null;
+          document_id: string | null;
+          error: string | null;
+          finished_at: string | null;
+          id: string;
+          inputs_fingerprint: string | null;
+          kind: string;
+          model: string | null;
+          period_end: string | null;
+          qc_fund_id: string;
+          report: Json | null;
+          started_at: string | null;
+          status: string;
+          updated_at: string;
+        };
+        Insert: {
+          attempt_count?: number;
+          config?: Json;
+          created_at?: string;
+          created_by?: string | null;
+          document_id?: string | null;
+          error?: string | null;
+          finished_at?: string | null;
+          id?: string;
+          inputs_fingerprint?: string | null;
+          kind: string;
+          model?: string | null;
+          period_end?: string | null;
+          qc_fund_id: string;
+          report?: Json | null;
+          started_at?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          attempt_count?: number;
+          config?: Json;
+          created_at?: string;
+          created_by?: string | null;
+          document_id?: string | null;
+          error?: string | null;
+          finished_at?: string | null;
+          id?: string;
+          inputs_fingerprint?: string | null;
+          kind?: string;
+          model?: string | null;
+          period_end?: string | null;
+          qc_fund_id?: string;
+          report?: Json | null;
+          started_at?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "qc_runs_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "qc_runs_document_id_fkey";
+            columns: ["document_id"];
+            isOneToOne: false;
+            referencedRelation: "qc_documents";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "qc_runs_qc_fund_id_fkey";
+            columns: ["qc_fund_id"];
+            isOneToOne: false;
+            referencedRelation: "qc_funds";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      qc_statement_lines: {
+        Row: {
+          created_at: string;
+          document_id: string;
+          evidence: string | null;
+          field: string;
+          grounded: boolean;
+          id: string;
+          label_raw: string | null;
+          lp_id: string | null;
+          lp_name_raw: string | null;
+          needs_review: boolean;
+          period_end: string;
+          reviewed_at: string | null;
+          reviewed_by: string | null;
+          value_usd: number;
+        };
+        Insert: {
+          created_at?: string;
+          document_id: string;
+          evidence?: string | null;
+          field: string;
+          grounded?: boolean;
+          id?: string;
+          label_raw?: string | null;
+          lp_id?: string | null;
+          lp_name_raw?: string | null;
+          needs_review?: boolean;
+          period_end: string;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          value_usd: number;
+        };
+        Update: {
+          created_at?: string;
+          document_id?: string;
+          evidence?: string | null;
+          field?: string;
+          grounded?: boolean;
+          id?: string;
+          label_raw?: string | null;
+          lp_id?: string | null;
+          lp_name_raw?: string | null;
+          needs_review?: boolean;
+          period_end?: string;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          value_usd?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "qc_statement_lines_document_id_fkey";
+            columns: ["document_id"];
+            isOneToOne: false;
+            referencedRelation: "qc_documents";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "qc_statement_lines_lp_id_fkey";
+            columns: ["lp_id"];
+            isOneToOne: false;
+            referencedRelation: "qc_lps";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "qc_statement_lines_reviewed_by_fkey";
+            columns: ["reviewed_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      qc_tear_sheets: {
+        Row: {
+          citation_audit: Json | null;
+          created_at: string;
+          error: string | null;
+          findings: Json | null;
+          finished_at: string | null;
+          id: string;
+          model: string | null;
+          numeral_audit: Json | null;
+          position_id: string;
+          prose_markdown: string | null;
+          run_id: string;
+          started_at: string | null;
+          status: string;
+          updated_at: string;
+          used_template: boolean;
+        };
+        Insert: {
+          citation_audit?: Json | null;
+          created_at?: string;
+          error?: string | null;
+          findings?: Json | null;
+          finished_at?: string | null;
+          id?: string;
+          model?: string | null;
+          numeral_audit?: Json | null;
+          position_id: string;
+          prose_markdown?: string | null;
+          run_id: string;
+          started_at?: string | null;
+          status?: string;
+          updated_at?: string;
+          used_template?: boolean;
+        };
+        Update: {
+          citation_audit?: Json | null;
+          created_at?: string;
+          error?: string | null;
+          findings?: Json | null;
+          finished_at?: string | null;
+          id?: string;
+          model?: string | null;
+          numeral_audit?: Json | null;
+          position_id?: string;
+          prose_markdown?: string | null;
+          run_id?: string;
+          started_at?: string | null;
+          status?: string;
+          updated_at?: string;
+          used_template?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "qc_tear_sheets_position_id_fkey";
+            columns: ["position_id"];
+            isOneToOne: false;
+            referencedRelation: "qc_positions";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "qc_tear_sheets_run_id_fkey";
+            columns: ["run_id"];
+            isOneToOne: false;
+            referencedRelation: "qc_runs";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      qc_terms: {
+        Row: {
+          cell: Json;
+          confirmed_at: string | null;
+          confirmed_by: string | null;
+          created_at: string;
+          id: string;
+          lp_id: string | null;
+          needs_review: boolean;
+          normalized: Json | null;
+          norms_version: string | null;
+          pass_count: number | null;
+          qc_fund_id: string;
+          review_reason: string | null;
+          severity: string;
+          source_document_id: string | null;
+          status: string;
+          term_key: string;
+          updated_at: string;
+          vote_count: number | null;
+        };
+        Insert: {
+          cell: Json;
+          confirmed_at?: string | null;
+          confirmed_by?: string | null;
+          created_at?: string;
+          id?: string;
+          lp_id?: string | null;
+          needs_review?: boolean;
+          normalized?: Json | null;
+          norms_version?: string | null;
+          pass_count?: number | null;
+          qc_fund_id: string;
+          review_reason?: string | null;
+          severity?: string;
+          source_document_id?: string | null;
+          status?: string;
+          term_key: string;
+          updated_at?: string;
+          vote_count?: number | null;
+        };
+        Update: {
+          cell?: Json;
+          confirmed_at?: string | null;
+          confirmed_by?: string | null;
+          created_at?: string;
+          id?: string;
+          lp_id?: string | null;
+          needs_review?: boolean;
+          normalized?: Json | null;
+          norms_version?: string | null;
+          pass_count?: number | null;
+          qc_fund_id?: string;
+          review_reason?: string | null;
+          severity?: string;
+          source_document_id?: string | null;
+          status?: string;
+          term_key?: string;
+          updated_at?: string;
+          vote_count?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "qc_terms_confirmed_by_fkey";
+            columns: ["confirmed_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "qc_terms_lp_id_fkey";
+            columns: ["lp_id"];
+            isOneToOne: false;
+            referencedRelation: "qc_lps";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "qc_terms_qc_fund_id_fkey";
+            columns: ["qc_fund_id"];
+            isOneToOne: false;
+            referencedRelation: "qc_funds";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "qc_terms_source_document_id_fkey";
+            columns: ["source_document_id"];
+            isOneToOne: false;
+            referencedRelation: "qc_documents";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       term_sheet_clauses: {
         Row: {
           cell: Json;
@@ -2645,9 +3556,6 @@ export type CompositeTypes<
     : never;
 
 export const Constants = {
-  graphql_public: {
-    Enums: {},
-  },
   public: {
     Enums: {
       fund_role: ["viewer", "member", "admin"],

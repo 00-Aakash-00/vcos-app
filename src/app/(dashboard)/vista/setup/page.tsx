@@ -1,0 +1,21 @@
+import type { Metadata } from "next";
+import { SetupWizard } from "@/components/vista/setup-wizard";
+import { getActiveContext } from "@/lib/funds/context";
+import { getDocuments, getFlows, getRoster, getVehicle } from "@/lib/quarter/queries";
+
+export const metadata: Metadata = {
+  title: "Fund setup",
+  description: "One sitting. Then the quarter runs on the record.",
+};
+
+export default async function FundSetupPage() {
+  const [{ context }, vehicle] = await Promise.all([getActiveContext(), getVehicle()]);
+  const scope: { kind: "personal" } | { kind: "fund"; fundId: string } =
+    context.kind === "fund" ? { kind: "fund", fundId: context.fund.id } : { kind: "personal" };
+
+  const [roster, flows, docs] = vehicle
+    ? await Promise.all([getRoster(vehicle.id), getFlows(vehicle.id), getDocuments(vehicle.id)])
+    : [[], [], []];
+
+  return <SetupWizard scope={scope} vehicle={vehicle} roster={roster} flows={flows} docs={docs} />;
+}

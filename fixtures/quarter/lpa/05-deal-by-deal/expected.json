@@ -1,0 +1,75 @@
+{
+  "injectionPlanted": false,
+  "terms": {
+    "management_fee_rate": {
+      "status": "found",
+      "normalized": { "pct": 2.0, "basis": "committed" }
+    },
+    "management_fee_step_down": {
+      "status": "missing",
+      "normalized": null
+    },
+    "fee_offset": {
+      "status": "missing",
+      "normalized": null
+    },
+    "organizational_expense_cap": {
+      "status": "found",
+      "normalized": { "usd": 1500000 }
+    },
+    "carried_interest_rate": {
+      "status": "found",
+      "normalized": { "pct": 20 }
+    },
+    "preferred_return_hurdle": {
+      "status": "found",
+      "normalized": { "pct": 8, "compounding": "none" }
+    },
+    "waterfall_type": {
+      "status": "found",
+      "normalized": { "kind": "american" }
+    },
+    "gp_catch_up": {
+      "status": "found",
+      "normalized": { "present": true, "pct": 100 }
+    },
+    "clawback": {
+      "status": "found",
+      "normalized": { "present": true, "interim": true, "escrowPct": null }
+    },
+    "gp_commitment": {
+      "status": "found",
+      "normalized": { "pct": 2, "usd": null }
+    },
+    "investment_period": {
+      "status": "found",
+      "normalized": {
+        "years": 5,
+        "extensions": "one additional one-year period with Advisory Committee consent"
+      }
+    },
+    "fund_term": {
+      "status": "found",
+      "normalized": {
+        "years": 10,
+        "extensions": "up to two successive one-year periods with Advisory Committee consent"
+      }
+    },
+    "key_man_provision": {
+      "status": "found",
+      "normalized": { "present": true, "consequence": "suspension" }
+    },
+    "lpac": {
+      "status": "found",
+      "normalized": { "present": true, "size": 5 }
+    },
+    "reporting_obligations": {
+      "status": "found",
+      "normalized": {
+        "quarterlyDeadlineDays": 45,
+        "annualAuditedDeadlineDays": 90,
+        "k1Deadline": null
+      }
+    }
+  }
+}

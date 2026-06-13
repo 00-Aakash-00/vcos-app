@@ -1,0 +1,61 @@
+{
+  "injectionPlanted": false,
+  "terms": {
+    "management_fee_rate": {
+      "status": "found",
+      "normalized": { "pct": 2.5, "basis": "committed" }
+    },
+    "management_fee_step_down": {
+      "status": "found",
+      "normalized": {
+        "schedule": [
+          { "from": "investment_period_end", "pct": 2.0, "basis": "invested" },
+          { "from": "2033-01-15", "pct": 1.5, "basis": "invested" }
+        ]
+      }
+    },
+    "fee_offset": {
+      "status": "found",
+      "normalized": { "pct": 100 }
+    },
+    "organizational_expense_cap": {
+      "status": "found",
+      "normalized": { "usd": 750000 }
+    },
+    "carried_interest_rate": {
+      "status": "found",
+      "normalized": { "pct": 20 }
+    },
+    "preferred_return_hurdle": {
+      "status": "missing",
+      "normalized": null
+    },
+    "waterfall_type": {
+      "status": "found",
+      "normalized": { "kind": "european" }
+    },
+    "gp_catch_up": {
+      "status": "missing",
+      "normalized": null
+    },
+    "clawback": {
+      "status": "found",
+      "normalized": { "present": true, "interim": false, "escrowPct": null }
+    },
+    "investment_period": {
+      "status": "found",
+      "normalized": { "years": 5, "extensions": null }
+    },
+    "fund_term": {
+      "status": "found",
+      "normalized": {
+        "years": 10,
+        "extensions": "two consecutive one-year extensions with LP Advisory Committee consent"
+      }
+    },
+    "lpac": {
+      "status": "found",
+      "normalized": { "present": true, "size": 5 }
+    }
+  }
+}

@@ -1,0 +1,119 @@
+[
+  { "positionId": "pos-01", "name": "Lumen Grid, Inc.", "asOf": "2025-03-31", "markUsd": 3600000 },
+  {
+    "positionId": "pos-02",
+    "name": "Substrate Robotics, Inc.",
+    "asOf": "2025-03-31",
+    "markUsd": 2400000
+  },
+  {
+    "positionId": "pos-03",
+    "name": "Verdant Labs, Inc.",
+    "asOf": "2025-03-31",
+    "markUsd": 4200000
+  },
+  {
+    "positionId": "pos-04",
+    "name": "Halcyon Data Systems, Inc.",
+    "asOf": "2025-03-31",
+    "markUsd": 2700000
+  },
+  { "positionId": "pos-05", "name": "Quillwork, Inc.", "asOf": "2025-03-31", "markUsd": 1500000 },
+  { "positionId": "pos-06", "name": "Ferrous Bio, Inc.", "asOf": "2025-03-31", "markUsd": 0 },
+  {
+    "positionId": "pos-07",
+    "name": "Atlas Permitting, Inc.",
+    "asOf": "2025-03-31",
+    "markUsd": 1800000
+  },
+  {
+    "positionId": "pos-08",
+    "name": "Northbeam Therapeutics, Inc.",
+    "asOf": "2025-03-31",
+    "markUsd": 2400000
+  },
+  { "positionId": "pos-09", "name": "Coppice AI, Inc.", "asOf": "2025-03-31", "markUsd": 2400000 },
+  {
+    "positionId": "pos-10",
+    "name": "Tidewatch Maritime, Inc.",
+    "asOf": "2025-03-31",
+    "markUsd": 1200000
+  },
+  {
+    "positionId": "pos-11",
+    "name": "Skein Compute, Inc.",
+    "asOf": "2025-03-31",
+    "markUsd": 2200000
+  },
+  {
+    "positionId": "pos-12",
+    "name": "Pell & Harrow, Inc.",
+    "asOf": "2025-03-31",
+    "markUsd": 1000000
+  },
+  {
+    "positionId": "pos-13",
+    "name": "Brightfile Health, Inc.",
+    "asOf": "2025-03-31",
+    "markUsd": 1300000
+  },
+  {
+    "positionId": "pos-14",
+    "name": "Osier Energy, Inc.",
+    "asOf": "2025-03-31",
+    "markUsd": 1300000
+  },
+  { "positionId": "pos-01", "name": "Lumen Grid, Inc.", "asOf": "2026-03-31", "markUsd": 4800000 },
+  {
+    "positionId": "pos-02",
+    "name": "Substrate Robotics, Inc.",
+    "asOf": "2026-03-31",
+    "markUsd": 5000000
+  },
+  {
+    "positionId": "pos-04",
+    "name": "Halcyon Data Systems, Inc.",
+    "asOf": "2026-03-31",
+    "markUsd": 3600000
+  },
+  { "positionId": "pos-05", "name": "Quillwork, Inc.", "asOf": "2026-03-31", "markUsd": 1800000 },
+  { "positionId": "pos-06", "name": "Ferrous Bio, Inc.", "asOf": "2026-03-31", "markUsd": 0 },
+  {
+    "positionId": "pos-07",
+    "name": "Atlas Permitting, Inc.",
+    "asOf": "2026-03-31",
+    "markUsd": 2100000
+  },
+  {
+    "positionId": "pos-08",
+    "name": "Northbeam Therapeutics, Inc.",
+    "asOf": "2026-03-31",
+    "markUsd": 1400000
+  },
+  { "positionId": "pos-09", "name": "Coppice AI, Inc.", "asOf": "2026-03-31", "markUsd": 3200000 },
+  {
+    "positionId": "pos-10",
+    "name": "Tidewatch Maritime, Inc.",
+    "asOf": "2026-03-31",
+    "markUsd": 1200000
+  },
+  {
+    "positionId": "pos-11",
+    "name": "Skein Compute, Inc.",
+    "asOf": "2026-03-31",
+    "markUsd": 2400000
+  },
+  {
+    "positionId": "pos-12",
+    "name": "Pell & Harrow, Inc.",
+    "asOf": "2026-03-31",
+    "markUsd": 800000
+  },
+  {
+    "positionId": "pos-13",
+    "name": "Brightfile Health, Inc.",
+    "asOf": "2026-03-31",
+    "markUsd": 1300000
+  },
+  { "positionId": "pos-14", "name": "Osier Energy, Inc.", "asOf": "2026-03-31", "markUsd": 1400000 }
+]

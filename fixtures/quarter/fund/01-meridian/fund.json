@@ -1,0 +1,21 @@
+{
+  "fundId": "01-meridian",
+  "name": "Meridian Ventures Fund II, L.P.",
+  "manager": "Meridian Ventures Management, LLC",
+  "generalPartner": "Meridian Ventures GP II, LLC",
+  "currency": "USD",
+  "first_close_date": "2021-06-30",
+  "investment_period_end": "2024-12-31",
+  "committedTotalUsd": 30000000,
+  "terms": {
+    "mgmtFeePct": 2.0,
+    "basis": "committed",
+    "stepDown": { "from": "2024-12-31", "pct": 1.5, "basis": "invested" },
+    "carryPct": 20,
+    "hurdlePct": 8,
+    "compounding": "annual",
+    "waterfall": "european",
+    "catchUp": "none",
+    "recyclingCapPct": 110
+  }
+}

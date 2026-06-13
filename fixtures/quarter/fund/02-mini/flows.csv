@@ -1,0 +1,17 @@
+lp_name,kind,amount_usd,flow_date,call_number,memo
+Birchwald Family Trust,call,400000,2024-02-01,1,Drawdown Notice No. 1
+Tannehill Foundation,call,300000,2024-02-01,1,Drawdown Notice No. 1
+Roanline Capital Partners,call,200000,2024-02-01,1,Drawdown Notice No. 1
+Ellsmere Holdings,call,100000,2024-02-01,1,Drawdown Notice No. 1
+Birchwald Family Trust,call,400000,2024-05-15,2,Drawdown Notice No. 2
+Tannehill Foundation,call,300000,2024-05-15,2,Drawdown Notice No. 2
+Roanline Capital Partners,call,200000,2024-05-15,2,Drawdown Notice No. 2
+Ellsmere Holdings,call,100000,2024-05-15,2,Drawdown Notice No. 2
+Birchwald Family Trust,call,300000,2024-09-16,3,Drawdown Notice No. 3
+Tannehill Foundation,call,225000,2024-09-16,3,Drawdown Notice No. 3
+Roanline Capital Partners,call,150000,2024-09-16,3,Drawdown Notice No. 3
+Ellsmere Holdings,call,75000,2024-09-16,3,Drawdown Notice No. 3
+Birchwald Family Trust,call,300000,2024-11-15,4,Drawdown Notice No. 4
+Tannehill Foundation,call,225000,2024-11-15,4,Drawdown Notice No. 4
+Roanline Capital Partners,call,150000,2024-11-15,4,Drawdown Notice No. 4
+Ellsmere Holdings,call,75000,2024-11-15,4,Drawdown Notice No. 4

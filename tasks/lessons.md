@@ -199,3 +199,96 @@ Patterns captured after corrections. Per `AGENTS.md` › Self-Improvement Loop. 
   characters as escape sequences (backslash-u0000 inside the template literal); same runtime string,
   text-clean file. When a grep over a file you KNOW has content returns nothing, check `file <path>`
   before trusting the result.
+
+## Quarter Close (product 006) build lessons (2026-06-12)
+
+- **Workflow agents with a `schema` can fail "without calling StructuredOutput" when the deliverable is large.**
+  Two workflows lost their final synthesis/review agents to this. Fix: for whole-document synthesis or
+  in-place file-editing agents, drop `schema` and let them return prose/edits; reserve `schema` for compact
+  structured returns. The fixture-author + math-verify agents (small structured returns) worked fine; only
+  the big consolidators failed.
+- **Workflow scripts are plain JS: a `$` immediately followed by `{` inside ANY string is parsed as a
+  template interpolation.** A price example like a dollar sign next to a brace in a prompt string crashed
+  the parser with "Unexpected token". Build prompts with string concatenation (`'...' + APP + '...'`) and
+  keep `$` away from `{`, or write the script to a file and load via scriptPath.
+- **XIRR orientation must be pinned by the fixtures, not assumed.** The spec's literal
+  `sum amt*(1+r)^(-d/365)=0` with d measured back from period end INVERTS the rate (a -100 call a year
+  before a +110 NAV reads -9.09% not +10%). The double-blind verifiers caught it; we solve the
+  future-value form `sum amt*(1+r)^(+d/365)=0`. Cross-check numpy-financial on IDENTICAL monthly buckets
+  (isolates solver/sign bugs; date-granularity correctness is pinned separately by the hand-computed golden).
+- **gpt-oss reads "100% catch-up" as the carry rate (20%) unless told.** Catch-up pct is the GP's SHARE
+  during the catch-up tier, not the carry rate. Same trap on no-fault-divorce threshold (grabbed a
+  key-person vote %). One sentence of prompt disambiguation per trap fixed both. Recall on dense LPAs
+  also wanted K=5 over K=3 (a term grounded in even one pass is trusted, so more passes lift the long tail).
+- **An LPA body can carry "side-letter" terms (MFN, excuse, co-invest).** Routing those keys to a
+  side_letter-only extraction group meant they were never read from the LPA. LPA mode must run EVERY group
+  (lp-scoped keys captured fund-level); side-letter mode runs only the lp-scoped subset.
+- **Eval comparisons must deep-equal nested values and treat `{present:false}` as a negative finding,
+  not a hallucination.** A `!==` on an array/object field always fails; a present:false reading of an
+  absent presence-term is honest, not fabricated. The honest extraction gate: math-relevant terms must be
+  found+grounded (they gate the math), governance terms are best-effort (WARN), hallucination is a hard fail.
+- **management_fee_step_down.schedule may include the base committed tier as a leading entry.** The math
+  consumes the OPERATIVE step-down (first invested-basis tier), so select by basis, never `schedule[0]`.
+- **A fund-level pack does not fit `generated_documents` (NOT NULL company_profile_id).** Render the pack
+  to .docx and store it in the product's own private bucket with a signed-URL download; do not force a
+  per-company doc row.
+
+## Quarter Close live-flow verification lessons (2026-06-12)
+
+- **gpt-oss returns EMPTY content when reasoning_effort is "high" on a prose task with a modest token cap.**
+  The whole maxOutputTokens budget gets spent on hidden reasoning, leaving no content -> generateDeepText
+  exhausts its retries on "empty response" -> template fallback every time. Prose generation (writing an
+  LP letter or tear sheet from given figures) is NOT a reasoning task. Fix: pass reasoningEffort "low"
+  (added as an optional param to generateDeepText, default "high" so other callers are unchanged) plus an
+  adequate token budget. Match effort to the task, per the gpt-oss guidance.
+- **The numeral-audit allowed-set must include the RENDERED tables, not just raw values.** A tear sheet
+  showed "2.40x" (from the economics table) but the allowed set built from the raw moic 2.4 only had
+  "2.4", so every draft failed the audit. Feed the exact rendered corpus (economics + ledger tables) into
+  buildAllowedNumerals, and add the reporting period so the letter may state the year (e.g. "2026").
+- **A letter banned-phrase lint must target genuine promises, not all future tense.** Blocking every
+  "we will" rejected benign "we will report next quarter"; narrow to "we are confident", "poised/on track
+  to", "we expect to deliver/return", "guarantee". Combined with a prompt rule forbidding derived figures
+  (growth rates, percentages), the live LLM letter passes reliably and reads cleanly for a non-technical LP.
+- **The LP letter's portfolio lines must come only from REAL (non-template) tear sheets.** Building them
+  from every tear sheet floods the letter with "no confirmed founder data this quarter" once per company.
+  Filter on used_template === false; for a fund with one Pulse-linked company the letter gets exactly one
+  clean portfolio paragraph carrying the real tear-sheet prose.
+- **Cross-surface number display must come from ONE source (the audit map).** The tie-out table and the
+  letter both showed DPI, but the table used toFixed(0.125)="0.13" while the letter cited the audit map's
+  "0.12". Render every display figure from the display-rounded audit map (computed beside the math in
+  py.ts), in both the UI PerformanceTable and render.ts performanceTable, so table == prose == .docx.
+- **ON DELETE SET NULL + a NULLS NOT DISTINCT unique index is a cascade-delete landmine.** Deleting a
+  qc_fund cascade-nulled every matched qc_statement_lines.lp_id at once, collapsing distinct LPs' lines for
+  the same field into one (doc, null, field, null) key and tripping the unique constraint, so the delete
+  failed silently (seed reseeds then accumulated 5 stale funds; getVehicle picks the oldest -> stale UI).
+  It also wrongly blocked two genuinely unmatched statement lines with the same field. Fix: lp_id ON DELETE
+  CASCADE + the index NULLS DISTINCT.
+- **The in-process after() assemble kick is unreliable in local dev** (no NEXT_PUBLIC_SITE_URL POST target);
+  the production path POSTs to /api/cron/quarter. For local QA, drive runQuarterRun directly or hit the cron
+  GET; do not rely on the UI button's after() locally.
+
+## Pre-push review of the hardening fixes themselves (Quarter Close, 2026-06-13)
+
+A second adversarial workflow over the FIXES (not the original code) caught real bugs the fixes introduced.
+Lesson: review your own fixes as a fresh diff — especially grounding/security and status-transition code.
+- **Broadening a marker substring match false-rejects legitimate metadata.** Hardening grounding by changing
+  `includes("[redacted]")` to `includes("[redacted")` (open token) to catch a truncated marker also rejects
+  real legalese like "[redacted per side letter]" that legitimately grounds. Match the full marker plus a
+  truncation-at-end only: `/\[redacted\]|\[redacted\s*$/`. The injected marker is always the full `[REDACTED]`,
+  so the full token covers the security boundary; never reject on a bare prefix.
+- **Keeping partial extracted data can be worse than discarding it.** Skipping malformed fee-step-down tiers
+  and returning the valid remainder lets downstream `find(invested) ?? schedule[0]` pick a wrong basis (a
+  leading committed tier) when the intended invested tier was the dropped one. Return null instead -> the term
+  goes missing + needs-review and the partner decides. Integrity beats salvage when the math depends on it.
+- **An auto status-transition must guard its source state.** `update({status:'exited'}).eq('id',id)` after a
+  full-proceeds event would silently downgrade a written_off position. Add `.eq('status','active')` so it only
+  ever promotes active -> exited, never overrides a deliberate write-off.
+- **Anchor multiples in the numeral audit; normalize decimals.** Capturing trailing-x ("2.4x") in NUMERAL_RE
+  exposed two bugs at once: "2.40x" (table) vs "2.4x" (prose) mismatched -> normalize the core via
+  String(Number); and a bare count "3" could validate a fabricated "3x" -> anchor x to "{core}x", never the
+  bare core. Legit multiples ground via the rendered "X.XXx" table cells; fabricated ones do not.
+- **Live LLM recall evals are non-deterministic; prove inertness, do not over-fit.** quarter-extract-eval ran
+  40/42, 42/42, 41/42 across three runs with no code change between the first two. The lone variable is fixture
+  05's deal-by-deal 8% simple hurdle (carry math disabled for deal-by-deal). 41/42 is the baseline, not a
+  regression. Confirm a change is inert (the fixture is clean, no redaction markers) rather than chasing the
+  sampling, and keep the deterministic gates (build/lint/typecheck + golden-fixture math) as the hard bar.

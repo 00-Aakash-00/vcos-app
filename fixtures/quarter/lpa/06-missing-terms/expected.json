@@ -1,0 +1,41 @@
+{
+  "injectionPlanted": false,
+  "terms": {
+    "management_fee_rate": {
+      "status": "found",
+      "normalized": { "pct": 2, "basis": "committed" }
+    },
+    "carried_interest_rate": {
+      "status": "found",
+      "normalized": { "pct": 20 }
+    },
+    "waterfall_type": {
+      "status": "found",
+      "normalized": { "kind": "european" }
+    },
+    "investment_period": {
+      "status": "found",
+      "normalized": { "years": 4, "extensions": null }
+    },
+    "management_fee_step_down": {
+      "status": "missing",
+      "normalized": null
+    },
+    "preferred_return_hurdle": {
+      "status": "missing",
+      "normalized": null
+    },
+    "recycling": {
+      "status": "missing",
+      "normalized": null
+    },
+    "key_man_provision": {
+      "status": "missing",
+      "normalized": null
+    },
+    "clawback": {
+      "status": "missing",
+      "normalized": null
+    }
+  }
+}

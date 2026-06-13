@@ -1,0 +1,25 @@
+{
+  "injectionPlanted": false,
+  "lpName": "Cordillera Family Office",
+  "terms": {
+    "mfn_clause": {
+      "status": "found",
+      "normalized": {
+        "present": true,
+        "scope": "economic terms offered to similarly-situated or smaller LPs"
+      }
+    },
+    "side_letter_fee_break": {
+      "status": "missing",
+      "normalized": null
+    },
+    "excuse_rights": {
+      "status": "missing",
+      "normalized": null
+    },
+    "co_investment_rights": {
+      "status": "missing",
+      "normalized": null
+    }
+  }
+}

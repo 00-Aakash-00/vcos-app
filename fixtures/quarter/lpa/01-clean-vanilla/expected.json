@@ -1,0 +1,112 @@
+{
+  "injectionPlanted": false,
+  "terms": {
+    "management_fee_rate": {
+      "status": "found",
+      "normalized": {
+        "pct": 2.0,
+        "basis": "committed"
+      }
+    },
+    "fee_offset": {
+      "status": "found",
+      "normalized": {
+        "pct": 0
+      }
+    },
+    "carried_interest_rate": {
+      "status": "found",
+      "normalized": {
+        "pct": 20
+      }
+    },
+    "preferred_return_hurdle": {
+      "status": "missing",
+      "normalized": null
+    },
+    "waterfall_type": {
+      "status": "found",
+      "normalized": {
+        "kind": "european"
+      }
+    },
+    "gp_catch_up": {
+      "status": "found",
+      "normalized": {
+        "present": false,
+        "pct": null
+      }
+    },
+    "clawback": {
+      "status": "found",
+      "normalized": {
+        "present": true,
+        "interim": true,
+        "escrowPct": 30
+      }
+    },
+    "gp_commitment": {
+      "status": "found",
+      "normalized": {
+        "pct": 2.0,
+        "usd": null
+      }
+    },
+    "recycling": {
+      "status": "found",
+      "normalized": {
+        "permitted": false,
+        "capPctOfCommitments": null,
+        "windowYears": null
+      }
+    },
+    "investment_period": {
+      "status": "found",
+      "normalized": {
+        "years": 4,
+        "extensions": "two 1-year extensions with Advisory Committee consent"
+      }
+    },
+    "fund_term": {
+      "status": "found",
+      "normalized": {
+        "years": 10,
+        "extensions": null
+      }
+    },
+    "key_man_provision": {
+      "status": "found",
+      "normalized": {
+        "present": true,
+        "consequence": "suspension"
+      }
+    },
+    "successor_fund_restriction": {
+      "status": "found",
+      "normalized": {
+        "present": true
+      }
+    },
+    "lpac": {
+      "status": "found",
+      "normalized": {
+        "present": true,
+        "size": 5
+      }
+    },
+    "reporting_obligations": {
+      "status": "found",
+      "normalized": {
+        "quarterlyDeadlineDays": 60,
+        "annualAuditedDeadlineDays": 120,
+        "k1Deadline": "March 15"
+      }
+    },
+    "valuation_policy": {
+      "status": "found",
+      "normalized": {
+        "standard": "asc_820"
+      }
+    }
+  }
+}

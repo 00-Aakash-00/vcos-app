@@ -1,0 +1,26 @@
+[
+  {
+    "positionId": "pos-01",
+    "name": "Foundry Lane Software, Inc.",
+    "status": "active",
+    "events": [
+      { "kind": "investment", "amountUsd": 800000, "costRelievedUsd": null, "date": "2024-03-12" }
+    ]
+  },
+  {
+    "positionId": "pos-02",
+    "name": "Cobalt Harbor Analytics, Inc.",
+    "status": "active",
+    "events": [
+      { "kind": "investment", "amountUsd": 700000, "costRelievedUsd": null, "date": "2024-06-18" }
+    ]
+  },
+  {
+    "positionId": "pos-03",
+    "name": "Marrowstone Devices, Inc.",
+    "status": "active",
+    "events": [
+      { "kind": "investment", "amountUsd": 900000, "costRelievedUsd": null, "date": "2024-10-15" }
+    ]
+  }
+]

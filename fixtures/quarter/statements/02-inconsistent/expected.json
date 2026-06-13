@@ -1,0 +1,24 @@
+{
+  "expectedDiscrepancies": [
+    {
+      "code": "fee_mismatch",
+      "lpName": "Carrack Pension Trust",
+      "approxDeltaUsd": -25000
+    },
+    {
+      "code": "distributions_mismatch",
+      "lpName": "Okanagan Field Partners",
+      "approxDeltaUsd": 50000
+    },
+    {
+      "code": "distributions_mismatch",
+      "lpName": "Halverson Family Trust",
+      "approxDeltaUsd": -50000
+    },
+    {
+      "code": "equalization_interest_not_modeled",
+      "lpName": "Cordillera Family Office",
+      "approxDeltaUsd": 4812.5
+    }
+  ]
+}

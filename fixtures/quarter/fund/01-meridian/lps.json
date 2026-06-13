@@ -1,0 +1,100 @@
+[
+  {
+    "lpId": "lp-01",
+    "name": "Saghalie Point Endowment",
+    "kind": "lp",
+    "committedUsd": 6000000,
+    "feePctOverride": 1.5,
+    "carryExempt": false,
+    "sideLetter": "fee break: 1.5% per annum on commitment per side letter dated June 12, 2025"
+  },
+  {
+    "lpId": "lp-02",
+    "name": "Whitcomb University Endowment",
+    "kind": "lp",
+    "committedUsd": 4000000,
+    "feePctOverride": null,
+    "carryExempt": false
+  },
+  {
+    "lpId": "lp-03",
+    "name": "Stoneleigh Insurance Group",
+    "kind": "lp",
+    "committedUsd": 3000000,
+    "feePctOverride": null,
+    "carryExempt": false
+  },
+  {
+    "lpId": "lp-04",
+    "name": "Carrack Pension Trust",
+    "kind": "lp",
+    "committedUsd": 2500000,
+    "feePctOverride": null,
+    "carryExempt": false
+  },
+  {
+    "lpId": "lp-05",
+    "name": "Bellweather Health Foundation",
+    "kind": "lp",
+    "committedUsd": 2500000,
+    "feePctOverride": null,
+    "carryExempt": false
+  },
+  {
+    "lpId": "lp-06",
+    "name": "Tarn House Capital",
+    "kind": "lp",
+    "committedUsd": 2400000,
+    "feePctOverride": null,
+    "carryExempt": false
+  },
+  {
+    "lpId": "lp-07",
+    "name": "Okanagan Field Partners",
+    "kind": "lp",
+    "committedUsd": 2000000,
+    "feePctOverride": null,
+    "carryExempt": false
+  },
+  {
+    "lpId": "lp-08",
+    "name": "Halverson Family Trust",
+    "kind": "lp",
+    "committedUsd": 2000000,
+    "feePctOverride": null,
+    "carryExempt": false
+  },
+  {
+    "lpId": "lp-09",
+    "name": "Cordillera Family Office",
+    "kind": "lp",
+    "committedUsd": 2000000,
+    "feePctOverride": null,
+    "carryExempt": false,
+    "sideLetter": "MFN election only; no economic override"
+  },
+  {
+    "lpId": "lp-10",
+    "name": "Drumlin Ridge Investments",
+    "kind": "lp",
+    "committedUsd": 1500000,
+    "feePctOverride": null,
+    "carryExempt": false
+  },
+  {
+    "lpId": "lp-11",
+    "name": "Quaye & Sutton Holdings",
+    "kind": "lp",
+    "committedUsd": 1500000,
+    "feePctOverride": null,
+    "carryExempt": false
+  },
+  {
+    "lpId": "lp-12",
+    "name": "MVM Principals, LLC",
+    "kind": "gp_commit",
+    "committedUsd": 600000,
+    "feePctOverride": 0,
+    "carryExempt": true
+  }
+]

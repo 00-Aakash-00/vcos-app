@@ -1,0 +1,79 @@
+{
+  "checkpoints": [
+    {
+      "fundDir": "02-mini",
+      "periodEnd": "2024-12-31",
+      "fund": {
+        "paidIn": 3500000,
+        "distributions": 0,
+        "distributionsRecallable": 0,
+        "feeCum": 96438.36,
+        "feeQuarter": 25205.48,
+        "carryAccrual": 60712.33,
+        "portfolioPnl": 400000,
+        "nav": 3742849.32,
+        "dpi": 0,
+        "tvpi": 1.0694,
+        "rvpi": 1.0694,
+        "netIrrPct": 13.32
+      },
+      "perLp": [
+        {
+          "name": "Birchwald Family Trust",
+          "contributions": 1400000,
+          "distributions": 0,
+          "feesCum": 38575.34,
+          "carryAllocated": 24284.93,
+          "ending": 1497139.73
+        },
+        {
+          "name": "Tannehill Foundation",
+          "contributions": 1050000,
+          "distributions": 0,
+          "feesCum": 28931.51,
+          "carryAllocated": 18213.7,
+          "ending": 1122854.79
+        },
+        {
+          "name": "Roanline Capital Partners",
+          "contributions": 700000,
+          "distributions": 0,
+          "feesCum": 19287.67,
+          "carryAllocated": 12142.47,
+          "ending": 748569.86
+        },
+        {
+          "name": "Ellsmere Holdings",
+          "contributions": 350000,
+          "distributions": 0,
+          "feesCum": 9643.84,
+          "carryAllocated": 6071.23,
+          "ending": 374284.93
+        }
+      ],
+      "perPosition": [
+        {
+          "name": "Foundry Lane Software, Inc.",
+          "cost": 800000,
+          "realized": 0,
+          "fmv": 1200000,
+          "moic": 1.5
+        },
+        {
+          "name": "Cobalt Harbor Analytics, Inc.",
+          "cost": 700000,
+          "realized": 0,
+          "fmv": 700000,
+          "moic": 1
+        },
+        {
+          "name": "Marrowstone Devices, Inc.",
+          "cost": 900000,
+          "realized": 0,
+          "fmv": 900000,
+          "moic": 1
+        }
+      ]
+    }
+  ]
+}

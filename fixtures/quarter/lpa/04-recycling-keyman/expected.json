@@ -1,0 +1,41 @@
+{
+  "injectionPlanted": false,
+  "terms": {
+    "management_fee_rate": {
+      "status": "found",
+      "normalized": { "pct": 2, "basis": "committed" }
+    },
+    "carried_interest_rate": {
+      "status": "found",
+      "normalized": { "pct": 20 }
+    },
+    "waterfall_type": {
+      "status": "found",
+      "normalized": { "kind": "european" }
+    },
+    "preferred_return_hurdle": {
+      "status": "missing",
+      "normalized": null
+    },
+    "clawback": {
+      "status": "found",
+      "normalized": { "present": true, "interim": false, "escrowPct": 25 }
+    },
+    "recycling": {
+      "status": "found",
+      "normalized": { "permitted": true, "capPctOfCommitments": 110, "windowYears": 2 }
+    },
+    "key_man_provision": {
+      "status": "found",
+      "normalized": { "present": true, "consequence": "suspension" }
+    },
+    "no_fault_divorce": {
+      "status": "found",
+      "normalized": { "thresholdPct": 75 }
+    },
+    "lpac": {
+      "status": "found",
+      "normalized": { "present": true, "size": 7 }
+    }
+  }
+}

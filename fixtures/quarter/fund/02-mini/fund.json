@@ -1,0 +1,21 @@
+{
+  "fundId": "02-mini",
+  "name": "Alder Row Ventures I, L.P.",
+  "manager": "Alder Row Capital Management, LLC",
+  "generalPartner": "Alder Row GP I, LLC",
+  "currency": "USD",
+  "first_close_date": "2024-01-15",
+  "investment_period_end": "2027-12-31",
+  "committedTotalUsd": 5000000,
+  "terms": {
+    "mgmtFeePct": 2.0,
+    "basis": "committed",
+    "stepDown": null,
+    "carryPct": 20,
+    "hurdlePct": null,
+    "compounding": null,
+    "waterfall": "european",
+    "catchUp": "none",
+    "recyclingCapPct": null
+  }
+}

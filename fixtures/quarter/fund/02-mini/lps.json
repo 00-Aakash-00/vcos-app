@@ -1,0 +1,34 @@
+[
+  {
+    "lpId": "lp-01",
+    "name": "Birchwald Family Trust",
+    "kind": "lp",
+    "committedUsd": 2000000,
+    "feePctOverride": null,
+    "carryExempt": false
+  },
+  {
+    "lpId": "lp-02",
+    "name": "Tannehill Foundation",
+    "kind": "lp",
+    "committedUsd": 1500000,
+    "feePctOverride": null,
+    "carryExempt": false
+  },
+  {
+    "lpId": "lp-03",
+    "name": "Roanline Capital Partners",
+    "kind": "lp",
+    "committedUsd": 1000000,
+    "feePctOverride": null,
+    "carryExempt": false
+  },
+  {
+    "lpId": "lp-04",
+    "name": "Ellsmere Holdings",
+    "kind": "lp",
+    "committedUsd": 500000,
+    "feePctOverride": null,
+    "carryExempt": false
+  }
+]

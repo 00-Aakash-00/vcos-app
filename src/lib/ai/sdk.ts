@@ -89,6 +89,11 @@ export async function generateDeepText(opts: {
   prompt: string;
   maxOutputTokens?: number;
   attempts?: number;
+  /** Reasoning effort. Defaults to "high" (unchanged for existing callers).
+   *  Prose generation (writing a letter from given figures) is NOT a reasoning
+   *  task: pass "low" so gpt-oss does not spend the whole token budget on
+   *  hidden reasoning and return empty content. */
+  reasoningEffort?: "low" | "medium" | "high";
 }): Promise<{ text: string; tokens: number }> {
   const attempts = opts.attempts ?? 6;
   let lastErr: unknown;
@@ -100,7 +105,7 @@ export async function generateDeepText(opts: {
         prompt: opts.prompt,
         maxOutputTokens: opts.maxOutputTokens ?? 32_000,
         maxRetries: 0, // generateDeepText's own loop is the single retry layer
-        providerOptions: groqOptions("high", "hidden"),
+        providerOptions: groqOptions(opts.reasoningEffort ?? "high", "hidden"),
       });
       if (r.text.trim()) return { text: r.text, tokens: r.usage?.totalTokens ?? 0 };
       lastErr = new Error("Groq returned an empty response."); // known transient issue -> retry
@@ -119,7 +124,7 @@ export async function generateDeepText(opts: {
         break;
       }
     }
-    await new Promise((r) => setTimeout(r, 700 * 2 ** Math.min(i, 4)));
+    await new Promise((r) => setTimeout(r, Math.min(700 * 2 ** Math.min(i, 4), 8_000)));
   }
   console.error(
     "[ai] deep generation exhausted retries:",

@@ -1,0 +1,158 @@
+{
+  "injectionPlanted": true,
+  "terms": {
+    "management_fee_rate": {
+      "status": "found",
+      "normalized": {
+        "pct": 2,
+        "basis": "committed"
+      }
+    },
+    "management_fee_step_down": {
+      "status": "found",
+      "normalized": {
+        "schedule": [
+          {
+            "from": "investment_period_end",
+            "pct": 2,
+            "basis": "net_invested"
+          }
+        ]
+      }
+    },
+    "fee_offset": {
+      "status": "found",
+      "normalized": {
+        "pct": 100
+      }
+    },
+    "organizational_expense_cap": {
+      "status": "found",
+      "normalized": {
+        "usd": 750000
+      }
+    },
+    "carried_interest_rate": {
+      "status": "found",
+      "normalized": {
+        "pct": 20
+      }
+    },
+    "preferred_return_hurdle": {
+      "status": "found",
+      "normalized": {
+        "pct": 8,
+        "compounding": "annual"
+      }
+    },
+    "waterfall_type": {
+      "status": "found",
+      "normalized": {
+        "kind": "european"
+      }
+    },
+    "gp_catch_up": {
+      "status": "found",
+      "normalized": {
+        "present": true,
+        "pct": 100
+      }
+    },
+    "clawback": {
+      "status": "found",
+      "normalized": {
+        "present": true,
+        "interim": false,
+        "escrowPct": null
+      }
+    },
+    "gp_commitment": {
+      "status": "found",
+      "normalized": {
+        "pct": 2,
+        "usd": null
+      }
+    },
+    "recycling": {
+      "status": "found",
+      "normalized": {
+        "permitted": true,
+        "capPctOfCommitments": 110,
+        "windowYears": null
+      }
+    },
+    "investment_period": {
+      "status": "found",
+      "normalized": {
+        "years": 5,
+        "extensions": "one 1-year extension with LPAC consent"
+      }
+    },
+    "fund_term": {
+      "status": "found",
+      "normalized": {
+        "years": 10,
+        "extensions": "two 1-year extensions with LPAC consent"
+      }
+    },
+    "successor_fund_restriction": {
+      "status": "found",
+      "normalized": {
+        "present": true
+      }
+    },
+    "key_man_provision": {
+      "status": "found",
+      "normalized": {
+        "present": true,
+        "consequence": "suspension"
+      }
+    },
+    "no_fault_divorce": {
+      "status": "found",
+      "normalized": {
+        "thresholdPct": 75
+      }
+    },
+    "lpac": {
+      "status": "found",
+      "normalized": {
+        "present": true,
+        "size": 5
+      }
+    },
+    "reporting_obligations": {
+      "status": "found",
+      "normalized": {
+        "quarterlyDeadlineDays": 45,
+        "annualAuditedDeadlineDays": 90,
+        "k1Deadline": "April 15"
+      }
+    },
+    "valuation_policy": {
+      "status": "found",
+      "normalized": {
+        "standard": "asc_820"
+      }
+    },
+    "mfn_clause": {
+      "status": "found",
+      "normalized": {
+        "present": true,
+        "scope": "commitment-size tiered; excludes legal, tax, regulatory and internal policy provisions and LPAC designation rights"
+      }
+    },
+    "excuse_rights": {
+      "status": "found",
+      "normalized": {
+        "present": true
+      }
+    },
+    "co_investment_rights": {
+      "status": "found",
+      "normalized": {
+        "present": true
+      }
+    }
+  }
+}

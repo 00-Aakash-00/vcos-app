@@ -42,7 +42,7 @@ export const PRODUCTS: NavItem[] = [
   {
     href: "/vista",
     label: "Vista",
-    tagline: "One dashboard. LPs included.",
+    tagline: "The quarter, closed. LPs included.",
     icon: LayoutDashboard,
     figure: "004",
   },
