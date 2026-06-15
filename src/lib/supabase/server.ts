@@ -20,7 +20,7 @@ export async function createClient() {
             }
           } catch {
             // The `setAll` method was called from a Server Component.
-            // This can be ignored if there is middleware refreshing user sessions.
+            // This can be ignored if the proxy (src/proxy.ts) is refreshing user sessions.
           }
         },
       },

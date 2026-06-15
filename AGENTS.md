@@ -313,7 +313,7 @@ This is the operative visual direction for the VCOS platform UI. It is locked.
 - **Clients** (`@supabase/ssr`, getAll/setAll pattern):
   - `src/lib/supabase/client.ts` — browser client (Client Components).
   - `src/lib/supabase/server.ts` — server client (Server Components, Route Handlers, Server Actions). `await createClient()`.
-  - `src/lib/supabase/middleware.ts` + `src/middleware.ts` — refresh session cookies. Never run code between `createServerClient` and `getUser()`.
+  - `src/lib/supabase/middleware.ts` + `src/proxy.ts` — refresh session cookies. (Next 16 renamed the root middleware entrypoint to `proxy.ts`; the Supabase helper keeps its `middleware.ts` name.) Never run code between `createServerClient` and `getUser()`.
 - **Environment variables** (`.env.example` is the template; real values in gitignored `.env.local`):
   - `NEXT_PUBLIC_SUPABASE_URL`
   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (new `sb_publishable_…` key format)

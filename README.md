@@ -106,8 +106,8 @@ calls, document parsing, Python) runs server-side and is drained by Vercel Cron.
 | Hosting | Vercel (App + Cron) |
 
 > **Heads up:** this targets Next.js 16, which has breaking changes versus older mental models.
-> Before changing routing, middleware, or Server Action patterns, read the relevant guide under
-> `node_modules/next/dist/docs/`. See `AGENTS.md`.
+> Before changing routing, the proxy (`src/proxy.ts`), or Server Action patterns, read the
+> relevant guide under `node_modules/next/dist/docs/`. See `AGENTS.md`.
 
 ### Directory layout
 
@@ -149,7 +149,7 @@ src/
 │   ├── brand-styles.ts          # font + gradient helpers
 │   ├── format.ts                # deterministic formatting helpers
 │   └── validation.ts            # lightweight validators
-└── proxy.ts                     # Next.js 16 middleware: session refresh (calls lib/supabase/middleware.ts)
+└── proxy.ts                     # Next.js 16 proxy: session refresh (calls lib/supabase/middleware.ts)
 ```
 
 ### Supabase client pattern
@@ -169,7 +169,7 @@ Four clients, each for one context:
 ```
 Browser / external service
   │
-  ├─ Middleware (src/proxy.ts → supabase/middleware.ts): refresh session, gate routes
+  ├─ Proxy (src/proxy.ts → supabase/middleware.ts): refresh session, gate routes
   │
   ├─ Authenticated surfaces
   │     Server Components / Server Actions / Route Handlers

@@ -34,11 +34,22 @@ Auth and multi-tenant **funds** (organizations) for VCOS_App. Project ref
 | `20260531120000_inbound.sql` | Inbound mailboxes + AI pitch extraction (see "Inbound" below) |
 | `20260531130000_intake.sql` | Intake `source` (email/manual/website/api) on messages + profiles; `api_keys` (public intake) |
 | `20260601120000_company_profiles_unique_message.sql` | Partial unique index on `company_profiles(message_id)` — one profile per inbound message (idempotency at the DB layer) |
+| `20260604120000_clarity_diligence.sql` | Clarity DD workspace: `clarity_documents`, `dd_runs`, `dd_run_steps`, `valuations` (FK `company_profiles` at status=`diligence`); service-role writes, clients read-only |
+| `20260604130000_dd_step_analysis.sql` | `dd_run_steps.analysis` — each workstream's full deep analysis (Markdown) for the report body; service-role written |
+| `20260604140000_generated_documents.sql` | `generated_documents` — agent-generated VC docs (memo, MOU/LOI, valuation model); `content` jsonb re-renders on edit; files in `clarity-documents/generated/` |
+| `20260605120000_clarity_doc_types.sql` | `clarity_documents.doc_type` + `structured` — auto-detected data-room class (pitch_deck/cap_table/financials/…) driving parse + per-type guidance (nullable, no CHECK) |
+| `20260605130000_clarity_wiki_and_doc_analysis.sql` | Clarity AI document understanding + per-company wiki: per-document enrichment (type, summary, key points, entities) on `clarity_documents`, plus a per-company wiki |
+| `20260609120000_clarity_chat.sql` | Clarity "Ask" — per-investment DD chat: saved threads + turns; assistant turns are restartable jobs (planner → investigations → synthesis), live state as jsonb |
 | `20260610110000_inbound_message_idempotency.sql` | Partial unique index on `inbound_messages(svix_id)` — message-level idempotency backstop for the webhook's marker-rollback path |
 | `20260610120000_terms_studio.sql` | Terms Studio: `term_sheets`, `term_sheet_clauses`, `ts_runs`, `ts_run_steps`, `term_simulations`, `private.term_sheet_in_scope` / `ts_run_in_scope`, `generated_documents.kind += 'term_sheet'` |
 | `20260610130000_term_sheet_document.sql` | `term_sheets` gains `storage_path` / `parse_job_id` / `document_markdown` (standalone sheets own their document lifecycle) |
 | `20260611120000_flow_scoring.sql` | Flow v2 thesis-match scoring: `deal_scores` (one per profile, result + run state, content fingerprints), `company_profiles.assigned_to` (manual routing) |
 | `20260612120000_pulse.sql` | Pulse: `mailboxes.purpose` (per-scope `-updates@` addresses), `company_profiles.status += 'in_portfolio'`, and the portfolio tables (`pulse_companies`, metrics/aliases, updates/files, observations, ledger, state, flags, wiki, briefs/pages, chase drafts) |
+| `20260612130000_pulse_file_bucket.sql` | `pulse_update_files` — bucket wiring + intake idempotency (email attachments stay in `inbound-attachments`, manual uploads in `pulse-updates`); the unique pair turns re-runs into 23505 no-ops |
+| `20260612140000_pulse_obs_period_unique.sql` | `pulse_observations` one row per (update, metric, `as_of`) — a multi-period KPI series votes/ledgers per period; NULLS NOT DISTINCT keeps period-less mentions to one row |
+| `20260613120000_quarter_close.sql` | Quarter Close (`qc_*`): `qc_funds`, `qc_lps`, `qc_lp_flows`, `qc_documents`, `qc_positions`, `qc_position_events`, `qc_marks`, `qc_terms` (Fund Terms Register), `qc_statement_lines`, `qc_runs`/`qc_run_steps`, `qc_discrepancies`, `qc_tear_sheets`, `qc_letters` |
+| `20260613130000_quarter_docs_bucket.sql` | Quarter Close storage — private `quarter-docs` bucket (LPA, side letters, admin statements, prior letters); service-role upload, signed-URL download |
+| `20260613140000_qc_statement_lines_fix.sql` | Fix `qc_statement_lines` — a line belongs to its LP; allow two UNMATCHED (`lp_id` null) lines per field (revise the unique index / `lp_id` delete behavior) |
 
 ## Tables
 
