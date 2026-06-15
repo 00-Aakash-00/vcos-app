@@ -1,8 +1,9 @@
 # VCOS Supabase Schema
 
-Auth and multi-tenant **funds** (organizations) for VCOS_App. Project `vcos`
-(`fedmmmnglouejhlijttl`). Migrations live in `supabase/migrations/` (applied via
-`supabase db push`) and are mirrored verbatim in `docs/migrations/`.
+Auth and multi-tenant **funds** (organizations) for VCOS_App. Project ref
+`<your-project-ref>` (the real value lives only in `.env.local`). Migrations live in
+`supabase/migrations/` (applied via `supabase db push`) and are mirrored verbatim in
+`docs/migrations/`.
 
 ## Overview
 
@@ -147,7 +148,7 @@ keeps bypassing RLS. `auth.uid()` and helper calls are wrapped as
 
 `supabase config push` set the remote project to `enable_confirmations = false`
 (immediate session on sign-up), `site_url = http://localhost:3000`, and the
-localhost / `app.vcosai.com` redirect allow-list. Re-enable confirmations later
+localhost / your-production-domain redirect allow-list. Re-enable confirmations later
 by flipping `[auth.email].enable_confirmations` in `config.toml` and pushing.
 
 ## Inbound mailboxes + pitch extraction (`20260531120000_inbound.sql`)

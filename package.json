@@ -2,6 +2,11 @@
   "name": "vcos-app",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/00-Aakash-00/vcos-app.git"
+  },
   "packageManager": "pnpm@10.18.1",
   "engines": {
     "node": ">=20.9.0"

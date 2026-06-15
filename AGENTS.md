@@ -308,8 +308,8 @@ This is the operative visual direction for the VCOS platform UI. It is locked.
 
 # Supabase & Environment
 
-- **Project:** `vcos` (ref `fedmmmnglouejhlijttl`) — `https://fedmmmnglouejhlijttl.supabase.co`.
-- **CLI:** the project is already linked (`supabase/config.toml`). Use `supabase` for migrations, types, and local dev. `SUPABASE_DB_PASSWORD` (in `.env.local`) is used by `supabase link` / `supabase db`.
+- **Project:** your own Supabase project (ref `<your-project-ref>`) — `https://<your-project-ref>.supabase.co`. The reference deployment's real ref lives only in the gitignored `.env.local` / `supabase/.temp`, never in tracked files.
+- **CLI:** link your project with `supabase link --project-ref <your-project-ref>`. Use `supabase` for migrations, types, and local dev. `SUPABASE_DB_PASSWORD` (in `.env.local`) is used by `supabase link` / `supabase db`.
 - **Clients** (`@supabase/ssr`, getAll/setAll pattern):
   - `src/lib/supabase/client.ts` — browser client (Client Components).
   - `src/lib/supabase/server.ts` — server client (Server Components, Route Handlers, Server Actions). `await createClient()`.
