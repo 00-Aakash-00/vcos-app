@@ -298,6 +298,40 @@ Then sign up, create a fund, and you land on Flow. Capture a thesis in Settings 
 deals. If you self-host, set `INBOUND_DOMAIN` and `NEXT_PUBLIC_SITE_URL` to your own values; the
 code falls back to the reference instance's domain only when these are unset.
 
+### Local Resend inbound testing
+
+Resend cannot deliver webhooks to `localhost` directly. Use the local harness to expose the
+production build through a temporary HTTPS tunnel and register a temporary `email.received`
+webhook:
+
+```bash
+pnpm build
+pnpm inbound:local              # http://localhost:3001
+```
+
+The harness prefers ngrok and falls back to LocalTunnel if ngrok is not authenticated. It creates
+a temporary Resend webhook at `https://<tunnel>/api/inbound/resend`, passes that webhook's signing
+secret to `next start`, and deletes the webhook when you press `Ctrl+C`. It does not edit the
+production webhook. To force a provider, pass `-- --tunnel ngrok` or `-- --tunnel localtunnel`.
+LocalTunnel uses a stable temporary subdomain so it can restart without changing the webhook URL;
+set `LOCALTUNNEL_SUBDOMAIN` if you need to choose that subdomain explicitly.
+
+To send a live QA email to the active mailbox shown in Settings:
+
+```bash
+pnpm inbound:test-email -- --to <mailbox@your-inbound-domain>
+```
+
+After Resend posts the webhook, advance the local queue once:
+
+```bash
+curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3001/api/cron/process-inbound
+```
+
+Verify the result in the browser on Flow. The email should appear as an inbound deal and open in
+the deal drawer. The test sender refuses recipients outside `INBOUND_DOMAIN` or Resend's own
+receiving domains.
+
 ---
 
 ## Database and Supabase
