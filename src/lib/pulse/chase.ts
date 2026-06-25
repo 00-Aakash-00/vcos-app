@@ -26,9 +26,17 @@ const CHASE_BANNED_RE =
   /\bscore|scoring|\bflag(?:ged|s)?\b|\bour AI\b|\bAI[- ](?:analysis|review|system|tool|generated)\b|algorithm|\bwe noticed\b|\bburn\b|\brunway\b|\bconcern(?:ed|ing)?\b|\boverdue\b|\bbreach\b|\bviolat|\bdemand\b|[{}<>]/i;
 const MAX_WORDS = 150;
 
-function firstName(name: string | null): string {
+function founderFirstName(name: string | null): string | null {
   const first = (name ?? "").trim().split(/\s+/)[0];
-  return first || "there";
+  return first || null;
+}
+
+// Greeting target: the founder's first name when known, else the company team,
+// else a neutral fallback. Keeps the salutation personal without inventing a name.
+function greetingTarget(founderName: string | null, company: string): string {
+  const first = founderFirstName(founderName);
+  if (first) return first;
+  return company && company !== "your company" ? `${company} team` : "there";
 }
 
 // The pass-note safeNameInput doctrine: single line, bounded, no brackets or
@@ -53,7 +61,7 @@ export function templateChaseEmail(inputs: ChaseInputs): { subject: string; body
   return {
     subject: `Checking in on ${company}`,
     body: [
-      `Hi ${firstName(safeNameInput(inputs.founderName, 40))},`,
+      `Hi ${greetingTarget(safeNameInput(inputs.founderName, 40), company)},`,
       `It has been a little while since your last investor update reached us, and we want to make sure nothing got lost in transit. When you have a moment, we would love the usual ${cadenceWord(inputs.cadence)} note.`,
       `Anything you can share on the numbers and the headlines is helpful on ${fund}. Thanks as always.`,
       `Best,\n[Your name]`,
@@ -86,17 +94,18 @@ export async function draftChaseEmail(
     silentDays: inputs.silentDays,
   };
 
+  const greet = greetingTarget(inputs.founderName, inputs.companyName);
   const prompt = `Write a short, warm check-in email from an investor to a founder whose regular update has not arrived.
 
 FACTS YOU MAY USE (nothing else):
-- Founder first name: ${firstName(inputs.founderName)}
+- Greeting name: ${greet}
 - Company: ${inputs.companyName}
 - Our firm: ${inputs.workspaceName ?? "our firm"}
 - The agreed update rhythm: ${cadenceWord(inputs.cadence)}, within ${inputs.cadenceDueDays} days
 ${inputs.rightsNotes ? `- The information rights we agreed on, in our own words: ${inputs.rightsNotes}` : ""}
 
 Rules:
-1. Under 120 words. Greeting with the first name, two short paragraphs, then "Best," and the placeholder [Your name] on its own line.
+1. Under 120 words. Open with "Hi ${greet}," then two short paragraphs, then "Best," and the placeholder [Your name] on its own line.
 2. Warm and assumption-free: the update may simply be in flight. Never imply anything about their performance, numbers, or our internal views.
 3. Reference the agreed rhythm lightly; never quote contracts at them, never pressure.
 4. Never mention analyses, tools, or systems. No em dashes.`;
