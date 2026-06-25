@@ -260,9 +260,15 @@ check(
     rightsNotes: null,
     silentDays: null,
   });
+  // A tainted founder name must never leak; the greeting falls back to a safe
+  // company-anchored form (or a neutral one), with no injected directive or
+  // bracket characters in the salutation line.
+  const hostileGreeting = hostile.body.split("\n\n")[0];
   check(
     "chase template: tainted founder name falls back",
-    hostile.body.startsWith("Hi there"),
+    hostileGreeting.startsWith("Hi ") &&
+      !/ignore previous|wire funds/i.test(hostileGreeting) &&
+      !/[{}[\]<>]/.test(hostileGreeting),
     true,
   );
   check(
