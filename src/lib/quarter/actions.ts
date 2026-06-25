@@ -322,19 +322,36 @@ export async function importFlows(
   }
 
   const svc = createServiceClient();
-  // upsert + ignoreDuplicates: existing fingerprints are skipped silently
-  // (the partial unique index is the idempotency boundary).
-  const { data: upserted, error } = await svc
+  const lpIds = [...new Set(inserts.map((r) => r.lp_id))];
+  const fingerprints = [...new Set(inserts.map((r) => r.content_fingerprint))];
+  const { data: existing, error: existingError } = await svc
     .from("qc_lp_flows")
-    .upsert(inserts, { onConflict: "lp_id,content_fingerprint", ignoreDuplicates: true })
-    .select("id");
+    .select("lp_id, content_fingerprint")
+    .in("lp_id", lpIds)
+    .in("content_fingerprint", fingerprints);
+  if (existingError) return { ok: false, error: existingError.message };
+
+  const existingKeys = new Set(
+    (existing ?? [])
+      .filter((r) => r.content_fingerprint)
+      .map((r) => `${r.lp_id}:${r.content_fingerprint}`),
+  );
+  const fresh = inserts.filter((r) => !existingKeys.has(`${r.lp_id}:${r.content_fingerprint}`));
+  if (fresh.length === 0) {
+    return {
+      ok: true,
+      data: { inserted: 0, duplicates: inserts.length, unmatchedLpNames: [...unmatched] },
+    };
+  }
+
+  const { data: inserted, error } = await svc.from("qc_lp_flows").insert(fresh).select("id");
   if (error) return { ok: false, error: error.message };
   revalidatePath("/vista");
   return {
     ok: true,
     data: {
-      inserted: upserted?.length ?? 0,
-      duplicates: inserts.length - (upserted?.length ?? 0),
+      inserted: inserted?.length ?? 0,
+      duplicates: inserts.length - fresh.length,
       unmatchedLpNames: [...unmatched],
     },
   };
