@@ -1,17 +1,19 @@
 "use client";
 
-import { ArrowRight, ExternalLink, Pencil, X } from "lucide-react";
+import { ArrowRight, ExternalLink, Pencil, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Drawer } from "vaul";
 import { AttachmentRow } from "@/components/clarity/attachment-download";
 import { DocumentViewer } from "@/components/clarity/document-viewer";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { TextField } from "@/components/ui/text-field";
 import { Textarea } from "@/components/ui/textarea";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { monoFont } from "@/lib/brand-styles";
 import {
+  deleteInboundDeal,
   moveToDiligence as moveToDiligenceAction,
   saveProfileEdits,
   updateProfileStatus,
@@ -223,6 +225,7 @@ export function InboundDrawer({
   const [draft, setDraft] = useState<Record<string, string>>({});
   const seedRef = useRef<Record<string, string>>({});
   const [viewerAttachment, setViewerAttachment] = useState<InboundAttachmentRef | null>(null);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const cells: CompanyProfileCells | null = deal?.cells ?? null;
 
@@ -310,6 +313,26 @@ export function InboundDrawer({
     }
   }
 
+  async function onDelete() {
+    if (!deal) return;
+    setPending(true);
+    try {
+      const result = await deleteInboundDeal(deal.id);
+      if (result.ok) {
+        toast("Deal deleted");
+        setConfirmingDelete(false);
+        onOpenChange(false);
+        router.refresh();
+      } else {
+        toast.error(result.error);
+      }
+    } catch {
+      toast.error("Something went wrong. Please try again.");
+    } finally {
+      setPending(false);
+    }
+  }
+
   const updateDraft = (key: string, value: string) => setDraft((d) => ({ ...d, [key]: value }));
 
   return (
@@ -360,14 +383,26 @@ export function InboundDrawer({
                     </div>
                     <div className="flex shrink-0 items-center gap-1">
                       {!editing ? (
-                        <button
-                          type="button"
-                          onClick={startEditing}
-                          className="inline-flex h-8 items-center gap-1.5 rounded-md border border-black/25 bg-transparent px-2.5 text-xs font-medium text-black transition-[transform,background-color] hover:bg-black/5 active:scale-[0.98]"
-                        >
-                          <Pencil size={13} strokeWidth={1.5} aria-hidden="true" />
-                          Edit
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            onClick={startEditing}
+                            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-black/25 bg-transparent px-2.5 text-xs font-medium text-black transition-[transform,background-color] hover:bg-black/5 active:scale-[0.98]"
+                          >
+                            <Pencil size={13} strokeWidth={1.5} aria-hidden="true" />
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            disabled={pending}
+                            onClick={() => setConfirmingDelete(true)}
+                            aria-label="Delete deal"
+                            title="Delete this deal"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-black/45 transition-colors hover:bg-red-500/10 hover:text-red-600 active:scale-[0.97] disabled:opacity-45"
+                          >
+                            <Trash2 size={15} strokeWidth={1.5} aria-hidden="true" />
+                          </button>
+                        </>
                       ) : null}
                       <Drawer.Close
                         aria-label="Close pitch detail"
@@ -582,6 +617,17 @@ export function InboundDrawer({
         attachment={viewerAttachment}
         open={viewerAttachment !== null}
         onClose={() => setViewerAttachment(null)}
+      />
+
+      <ConfirmDialog
+        open={confirmingDelete}
+        onClose={() => setConfirmingDelete(false)}
+        onConfirm={onDelete}
+        title="Delete this deal?"
+        body={`This permanently removes ${deal?.company ?? "this pitch"} and everything tied to it: the inbound message, attachments, diligence, and scores. This cannot be undone.`}
+        confirmLabel="Delete deal"
+        pending={pending}
+        danger
       />
     </>
   );

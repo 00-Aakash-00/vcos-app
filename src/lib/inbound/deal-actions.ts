@@ -148,6 +148,79 @@ export async function moveToDiligence(profileId: string): Promise<ActionResult> 
   return updateProfileStatus(profileId, "diligence");
 }
 
+// Delete an inbound deal entirely: the profile, its provenance message and
+// attachments, and every cascade child (scores, diligence, chat, wiki, generated
+// docs). Pulse/Terms/Quarter links are ON DELETE SET NULL, so a promoted
+// portfolio company or a drafted term sheet survives; only the inbound deal goes.
+// company_profiles has no DELETE RLS policy, so we authorize via an authenticated
+// read (owner or fund member) and then delete with the service client.
+export async function deleteInboundDeal(profileId: string): Promise<ActionResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Please sign in." };
+
+  // The authenticated read enforces RLS visibility (owner or fund member).
+  const { data: profile } = await supabase
+    .from("company_profiles")
+    .select("id, user_id, fund_id, message_id")
+    .eq("id", profileId)
+    .maybeSingle();
+  if (!profile) return { ok: false, error: "Deal not found." };
+
+  let allowed = profile.user_id === user.id;
+  if (!allowed && profile.fund_id) {
+    const { data: m } = await supabase
+      .from("fund_members")
+      .select("role")
+      .eq("fund_id", profile.fund_id)
+      .eq("user_id", user.id)
+      .maybeSingle();
+    allowed = m?.role === "member" || m?.role === "admin";
+  }
+  if (!allowed) return { ok: false, error: "You do not have permission to delete this deal." };
+
+  const svc = createServiceClient();
+
+  // Collect storage paths before the cascade removes the rows.
+  const inboundPaths: string[] = [];
+  if (profile.message_id) {
+    const { data: atts } = await svc
+      .from("inbound_attachments")
+      .select("storage_path")
+      .eq("message_id", profile.message_id);
+    for (const a of atts ?? []) if (a.storage_path) inboundPaths.push(a.storage_path);
+  }
+  const clarityPaths: string[] = [];
+  const { data: docs } = await svc
+    .from("clarity_documents")
+    .select("storage_path")
+    .eq("company_profile_id", profileId);
+  for (const d of docs ?? []) if (d.storage_path) clarityPaths.push(d.storage_path);
+  const { data: generated } = await svc
+    .from("generated_documents")
+    .select("storage_path")
+    .eq("company_profile_id", profileId);
+  for (const g of generated ?? []) if (g.storage_path) clarityPaths.push(g.storage_path);
+
+  // Deleting the provenance message cascades to the profile, its attachments, and
+  // every company_profile cascade child. A manually-added profile with no message
+  // is deleted directly (its children still cascade).
+  const del = profile.message_id
+    ? await svc.from("inbound_messages").delete().eq("id", profile.message_id)
+    : await svc.from("company_profiles").delete().eq("id", profileId);
+  if (del.error) return { ok: false, error: del.error.message };
+
+  // Best-effort storage cleanup; private orphans are harmless if a removal fails.
+  if (inboundPaths.length) await svc.storage.from("inbound-attachments").remove(inboundPaths);
+  if (clarityPaths.length) await svc.storage.from("clarity-documents").remove(clarityPaths);
+
+  revalidatePath("/");
+  revalidatePath("/clarity");
+  return { ok: true, data: undefined };
+}
+
 // Short-lived signed URL to download a stored attachment in Clarity. The
 // authenticated select enforces RLS (the caller must be able to see the parent
 // message); the private bucket URL is then minted with the service client.
