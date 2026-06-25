@@ -120,7 +120,11 @@ Rules:
           : `${prompt}\n5. Your previous draft broke the rules (banned words or length). Follow every rule exactly this time.`,
       maxOutputTokens: 6_000,
     });
-    const body = cleanDashes(sanitizeModelText(text)).trim();
+    // The model follows the greeting instruction only most of the time; pin the
+    // salutation deterministically so a draft is never generic ("Hi there,").
+    const body = cleanDashes(sanitizeModelText(text))
+      .trim()
+      .replace(/^Hi\b[^\n]*/i, `Hi ${greet},`);
     if (lintPasses(body)) {
       return { subject: `Checking in on ${inputs.companyName}`, body, basis };
     }
