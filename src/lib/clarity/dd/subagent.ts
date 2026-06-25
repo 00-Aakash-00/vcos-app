@@ -132,6 +132,8 @@ async function analyzeAndStructure(opts: {
     prompt: `${companyContext}\n\nEVIDENCE GATHERED (with sources):\n${digest}\n\nYOUR FIELD NOTES:\n${analystNotes}\n\nWrite a thorough, rigorous, in-depth ${workstream.label} due-diligence analysis for the investment committee. Requirements:
 - Be exhaustive and specific: work through the evidence point by point with concrete numbers, dates, and named entities.
 - Ground every material claim in its source inline, e.g. "(source: techcrunch.com)" or "(source: the deck)".
+- Use the actual URL/domain or uploaded-document filename as the source. Never cite internal tool names, result ids, or opaque refs as sources.
+- Treat search-result snippets and uninspectable sources as weak context only. Do not state market-size, TAM/SAM/SOM, growth-rate, revenue, customer, or financing claims unless they appear in a named source with quoted support.
 - Quantify wherever the data allows and show the math for any ratio or estimate.
 - Surface every weakness and red flag, not only the strengths.
 - Call out each material fact that only the company can supply (financials, cohort tables, cap table) as an explicit open item.
@@ -160,7 +162,7 @@ async function analyzeAndStructure(opts: {
         model: ddModel,
         schema: FindingsSchema,
         schemaName: "workstream_findings",
-        prompt: `Convert this ${workstream.label} due-diligence analysis into the structured findings object. Preserve the analyst's conclusions and sources exactly: every claim must carry the source named in the analysis, and every company-only gap must go into openItems. Do not add new facts.\n\nANALYSIS:\n${analysisText}`,
+        prompt: `Convert this ${workstream.label} due-diligence analysis into the structured findings object. Preserve the analyst's conclusions and sources exactly: every claim must carry the source named in the analysis plus the quote or data point that supports it, and every company-only gap must go into openItems. Do not add new facts. If a material claim lacks an inspectable source and evidence passage, omit it from claims and capture the gap in openItems or redFlags.\n\nANALYSIS:\n${analysisText}`,
         maxOutputTokens: 16_000,
         maxRetries: 0, // withGroqRetry is the single retry layer (no SDK retry stacking)
         providerOptions: groqOptions("low", "hidden"),

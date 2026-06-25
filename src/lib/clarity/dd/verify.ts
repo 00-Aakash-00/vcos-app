@@ -18,7 +18,10 @@ function claimsDigest(results: WorkstreamResult[]): string {
     .map((r) => {
       const claims =
         r.findings.claims
-          .map((c) => `  - ${c.claim} [${c.confidence}] (source: ${c.source})`)
+          .map(
+            (c) =>
+              `  - ${c.claim} [${c.confidence}] (source: ${c.source}; evidence: ${c.evidence})`,
+          )
           .join("\n") || "  (none)";
       const flags = r.findings.redFlags.map((f) => `  - ${f}`).join("\n") || "  (none)";
       return `## ${r.label} (assessment: ${r.findings.assessment})\nClaims:\n${claims}\nRed flags:\n${flags}`;

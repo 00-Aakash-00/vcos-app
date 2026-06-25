@@ -17,7 +17,7 @@ export interface WorkstreamResult {
 function findingsBlock(r: WorkstreamResult): string {
   const claims =
     r.findings.claims
-      .map((c) => `  - ${c.claim} [${c.confidence}] (source: ${c.source})`)
+      .map((c) => `  - ${c.claim} [${c.confidence}] (source: ${c.source}; evidence: ${c.evidence})`)
       .join("\n") || "  (none)";
   const flags = r.findings.redFlags.map((f) => `  - ${f}`).join("\n") || "  (none)";
   const open = r.findings.openItems.map((o) => `  - ${o}`).join("\n") || "  (none)";
@@ -41,7 +41,7 @@ export async function synthesizeReport(opts: {
   // where partnership-grade judgment, depth, and length come from.
   const memo = await generateDeepText({
     system:
-      "You are a venture-capital partner writing the Investment Committee due-diligence memo from your analysts' workstream findings. Be decisive and specific. Base every statement strictly on the findings provided; do not invent facts. Write in plain, active voice. Never use em dashes.",
+      "You are a venture-capital partner writing the Investment Committee due-diligence memo from your analysts' workstream findings. Be decisive and specific. Base every factual statement strictly on the claims, sources, and evidence passages provided; do not invent facts or market numbers. If evidence is thin, say what is missing. Write in plain, active voice. Never use em dashes.",
     prompt: `INVESTMENT\n${opts.companyContext}\nStage: ${opts.stage ?? "unknown"}\n\nWORKSTREAM FINDINGS:\n${blocks}\n\nWrite the full, thorough IC memo: a clear recommendation (proceed / pass / more_diligence) with the 3-5 reasons; a one-liner; the investment thesis; one detailed section per workstream (Market, Team, Traction & Financials, Competition) grounded in that workstream's findings; the material risks each paired with a concrete mitigant or open question; and a consolidated list of every fact still needed from the company (aggregating the open items across all workstreams). Be exhaustive. Never use em dashes.`,
     maxOutputTokens: 32_000,
   });
