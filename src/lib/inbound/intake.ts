@@ -20,10 +20,16 @@ export interface IntakeInput {
 
 export async function createIntake(input: IntakeInput): Promise<string> {
   const db = createServiceClient();
-  const base = db.from("mailboxes").select("id");
-  const { data: mb } = input.fundId
-    ? await base.eq("fund_id", input.fundId).single()
-    : await base.eq("user_id", input.userId ?? "").single();
+  const scope = input.fundId
+    ? { column: "fund_id", value: input.fundId }
+    : { column: "user_id", value: input.userId ?? "" };
+  const { data: mb, error: mailboxError } = await db
+    .from("mailboxes")
+    .select("id")
+    .eq("purpose", "deals")
+    .eq(scope.column, scope.value)
+    .maybeSingle();
+  if (mailboxError) throw mailboxError;
   if (!mb) throw new Error("No mailbox for this scope.");
 
   const { data: msg, error } = await db

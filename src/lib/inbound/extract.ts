@@ -11,9 +11,13 @@ import { verifyProfile } from "./verify";
 export const EXTRACTION_MODEL = DEFAULT_MODEL;
 
 // Keep the combined context comfortably inside gpt-oss-120b's window (64K),
-// leaving room for high-effort reasoning + the JSON output. Truncate the longest
+// leaving room for reasoning + the JSON output. Truncate the longest
 // blocks first so we never drop a whole short source (email) for one long one (deck).
 const MAX_CONTEXT_CHARS = 140_000;
+const EXTRACTION_ATTEMPTS: { reasoningEffort: "medium" | "low"; temperature: number }[] = [
+  { reasoningEffort: "medium", temperature: 0.1 },
+  { reasoningEffort: "low", temperature: 0.1 },
+];
 
 function capBlocks(blocks: SourceBlock[]): SourceBlock[] {
   let total = blocks.reduce((n, b) => n + b.text.length, 0);
@@ -31,7 +35,7 @@ function capBlocks(blocks: SourceBlock[]): SourceBlock[] {
   return blocks;
 }
 
-// One grounded extraction pass: strict-schema Groq call -> deterministic verifier.
+// Grounded extraction: strict-schema Groq call -> deterministic verifier.
 // Generous token budget (quality over cost). Returns fully-grounded Cells. NEVER
 // throws: a model/transport failure degrades to an empty profile (everything
 // MISSING) so the pipeline produces a reviewable suggestion instead of dying
@@ -39,25 +43,31 @@ function capBlocks(blocks: SourceBlock[]): SourceBlock[] {
 export async function extractProfile(blocks: SourceBlock[]): Promise<CompanyProfileCells> {
   if (blocks.length === 0) return emptyProfile();
   const bounded = capBlocks(blocks.map((b) => ({ ...b })));
-  try {
-    const parsed = await callGroqJson(buildExtractionMessages(bounded), {
-      schemaName: "company_profile",
-      schema: INBOUND_JSON_SCHEMA as unknown as Record<string, unknown>,
-      expectedKeys: PROFILE_FIELD_KEYS as string[],
-      maxCompletionTokens: 16_384,
-      temperature: 0.1,
-      reasoningEffort: "high",
-    });
-    // Verify against the ORIGINAL (untruncated) blocks so a quote near a
-    // truncation boundary still grounds.
-    return verifyProfile(parsed, blocks);
-  } catch (e) {
-    console.error(
-      "[extract] extraction failed, degrading to empty profile:",
-      e instanceof Error ? e.message : e,
-    );
-    return emptyProfile();
+  let lastError: unknown;
+  for (const attempt of EXTRACTION_ATTEMPTS) {
+    try {
+      const parsed = await callGroqJson(buildExtractionMessages(bounded), {
+        schemaName: "company_profile",
+        schema: INBOUND_JSON_SCHEMA as unknown as Record<string, unknown>,
+        expectedKeys: PROFILE_FIELD_KEYS as string[],
+        maxCompletionTokens: 24_000,
+        temperature: attempt.temperature,
+        reasoningEffort: attempt.reasoningEffort,
+        maxAttempts: 6,
+      });
+      // Verify against the ORIGINAL (untruncated) blocks so a quote near a
+      // truncation boundary still grounds.
+      return verifyProfile(parsed, blocks);
+    } catch (e) {
+      lastError = e;
+    }
   }
+
+  console.error(
+    "[extract] extraction failed, degrading to empty profile:",
+    lastError instanceof Error ? lastError.message : lastError,
+  );
+  return emptyProfile();
 }
 
 // How many fields a profile actually filled — used to keep the richest result
