@@ -6,6 +6,7 @@ import {
   getChatThreadAction,
   getChatTurnAction,
   listChatThreadsAction,
+  retryChatTurn,
   sendChatMessage,
 } from "@/lib/clarity/chat/actions";
 import type { ChatThreadDetail, ChatThreadSummary } from "@/lib/clarity/chat/schemas";
@@ -95,12 +96,25 @@ export function useClarityChat(companyProfileId: string) {
   );
 
   const retry = useCallback(async () => {
-    const question = detail?.activeTurn?.question;
-    if (!question) return;
-    // Clear the failed turn from view; the new ask appends a fresh exchange.
-    setDetail((d) => (d ? { ...d, activeTurn: null } : d));
-    await ask(question);
-  }, [detail, ask]);
+    const threadId = currentThreadId ?? detail?.thread.id;
+    if (!threadId || sending || turnActive) return;
+    setSending(true);
+    try {
+      const res = await retryChatTurn(threadId);
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      setCurrentThreadId(res.data.threadId);
+      const d = await getChatThreadAction(res.data.threadId);
+      setDetail(d);
+      void loadThreads();
+    } catch {
+      toast.error("Could not retry the reply. Try again.");
+    } finally {
+      setSending(false);
+    }
+  }, [currentThreadId, detail, sending, turnActive, loadThreads]);
 
   // Light poll while a turn is in flight: just the turn's plan/activity, and the
   // finished message when it lands. Keyed on the turn ID (not the object) so the

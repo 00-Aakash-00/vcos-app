@@ -2,6 +2,7 @@
 
 import { after } from "next/server";
 import type { ActionResult } from "@/lib/clarity/dd/actions";
+import type { Json } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { getChatThread, getChatTurn, listChatThreads } from "./queries";
@@ -131,6 +132,95 @@ export async function sendChatMessage(
   // Kick immediately; the cron sweep is the safety net (the startDdRun pattern).
   after(() => processChatTurn(turn.id).catch((e) => console.error("[chat] turn failed:", e)));
   return { ok: true, data: { threadId: resolvedThreadId, turnId: turn.id } };
+}
+
+// Retry the trailing failed assistant turn without appending a second user
+// message. The worker is restart-from-scratch, so resetting the same row to
+// queued is the smallest durable state transition.
+export async function retryChatTurn(
+  threadId: string,
+): Promise<ActionResult<{ threadId: string; turnId: string }>> {
+  if (!threadId) return { ok: false, error: "Thread not found." };
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Please sign in." };
+
+  const { data: thread } = await supabase
+    .from("clarity_chat_threads")
+    .select("id, company_profile_id")
+    .eq("id", threadId)
+    .maybeSingle();
+  if (!thread) return { ok: false, error: "Thread not found." };
+
+  // Match sendChatMessage's authorization: owners, or fund member/admin.
+  const { data: profile } = await supabase
+    .from("company_profiles")
+    .select("id, user_id, fund_id")
+    .eq("id", thread.company_profile_id)
+    .maybeSingle();
+  if (!profile) return { ok: false, error: "Investment not found." };
+
+  let allowed = profile.user_id === user.id;
+  if (!allowed && profile.fund_id) {
+    const { data: m } = await supabase
+      .from("fund_members")
+      .select("role")
+      .eq("fund_id", profile.fund_id)
+      .eq("user_id", user.id)
+      .maybeSingle();
+    allowed = m?.role === "member" || m?.role === "admin";
+  }
+  if (!allowed) return { ok: false, error: "You do not have permission to chat here." };
+
+  const svc = createServiceClient();
+  const { data: latest } = await svc
+    .from("clarity_chat_messages")
+    .select("id, role, status")
+    .eq("thread_id", threadId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (latest?.role !== "assistant" || latest.status !== "failed") {
+    return { ok: false, error: "There is no failed reply to retry." };
+  }
+
+  const { data: turn, error } = await svc
+    .from("clarity_chat_messages")
+    .update({
+      status: "queued",
+      content: null,
+      plan: null,
+      activity: [] as unknown as Json,
+      citations: [] as unknown as Json,
+      tool_log: [] as unknown as Json,
+      tokens: null,
+      error: null,
+      started_at: null,
+      finished_at: null,
+    })
+    .eq("id", latest.id)
+    .eq("role", "assistant")
+    .eq("status", "failed")
+    .select("id")
+    .maybeSingle();
+  if (error || !turn) {
+    const friendly =
+      error?.code === "23505"
+        ? "A reply is already in progress in this thread."
+        : (error?.message ?? "Could not retry the reply.");
+    return { ok: false, error: friendly };
+  }
+
+  await svc
+    .from("clarity_chat_threads")
+    .update({ last_message_at: new Date().toISOString() })
+    .eq("id", threadId);
+
+  after(() => processChatTurn(turn.id).catch((e) => console.error("[chat] retry failed:", e)));
+  return { ok: true, data: { threadId, turnId: turn.id } };
 }
 
 // Polling/read endpoints for the drawer (RLS-scoped through the SSR client).

@@ -188,6 +188,7 @@ export function makeReadDdReportTool(
     inputSchema: z.object({
       workstream: z
         .string()
+        .nullable()
         .optional()
         .describe(
           "A workstream key from this tool's description, to read its full analysis; omit for the structured report",
@@ -200,8 +201,9 @@ export function makeReadDdReportTool(
             "No completed diligence run for this investment yet. Suggest running diligence from the Diligence tab.",
         };
       }
-      if (workstream) {
-        const a = analyses.get(workstream.trim().toLowerCase());
+      const key = workstream?.trim().toLowerCase();
+      if (key) {
+        const a = analyses.get(key);
         if (!a) {
           return {
             error: `No workstream "${workstream}".`,
