@@ -336,7 +336,16 @@ export async function importFlows(
       .filter((r) => r.content_fingerprint)
       .map((r) => `${r.lp_id}:${r.content_fingerprint}`),
   );
-  const fresh = inserts.filter((r) => !existingKeys.has(`${r.lp_id}:${r.content_fingerprint}`));
+  // Drop rows already in the DB AND collapse duplicates within this same batch (a
+  // doubled CSV/paste line) — either would violate the (lp_id, content_fingerprint)
+  // partial unique index and abort the whole multi-row insert.
+  const seenInBatch = new Set<string>();
+  const fresh = inserts.filter((r) => {
+    const key = `${r.lp_id}:${r.content_fingerprint}`;
+    if (existingKeys.has(key) || seenInBatch.has(key)) return false;
+    seenInBatch.add(key);
+    return true;
+  });
   if (fresh.length === 0) {
     return {
       ok: true,
