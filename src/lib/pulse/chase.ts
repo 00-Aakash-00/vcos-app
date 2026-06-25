@@ -124,7 +124,9 @@ Rules:
     // salutation deterministically so a draft is never generic ("Hi there,").
     const body = cleanDashes(sanitizeModelText(text))
       .trim()
-      .replace(/^Hi\b[^\n]*/i, `Hi ${greet},`);
+      // Function replacement: a literal "$" in greet must not be read as a
+      // String.replace backreference ($&, $1, $$, ...).
+      .replace(/^Hi\b[^\n]*/i, () => `Hi ${greet},`);
     if (lintPasses(body)) {
       return { subject: `Checking in on ${inputs.companyName}`, body, basis };
     }
