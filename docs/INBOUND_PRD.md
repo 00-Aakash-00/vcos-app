@@ -267,9 +267,4 @@ Env: `LLAMA_CLOUD_API_KEY`, `EXA_API_KEY`, `TAVILY_API_KEY` (set), `RESEND_WEBHO
 - Slides/DocSend links may be access-gated — Google export-to-PDF only works for link-viewable docs;
   gated ones are flagged for manual upload. Office/Keynote attachments parse natively (no conversion step).
 - Proxy matcher must keep `/api/inbound/*` and `/api/cron/*` unauthenticated; cron auth via `CRON_SECRET`.
-- **BLOCKER (2026-05-31): `RESEND_API_KEY` is suspended (403 `suspended_api_key`).** The webhook's Svix
-  verify uses `RESEND_WEBHOOK_SECRET` (separate, fine), but `emails.receiving.get()` /
-  `attachments.list()` and all sending will 403 until the key is un-suspended or replaced. The ingest job
-  marks such messages `failed` with the error and is safe to re-run once the key works. Extraction
-  (LlamaParse/Groq/Exa) is validated independently with local fixtures meanwhile.
 - Groq free-tier 8K TPM — use `serviceTier:'flex'`/paid.
