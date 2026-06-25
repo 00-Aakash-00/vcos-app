@@ -85,7 +85,7 @@ export function AskClarity({
       >
         <Drawer.Portal>
           {isMobile ? <Drawer.Overlay className="fixed inset-0 z-40 bg-black/40" /> : null}
-          <Drawer.Content className={contentClass} aria-describedby={undefined}>
+          <Drawer.Content className={contentClass}>
             {isMobile ? (
               <Drawer.Handle className="mx-auto mt-3 mb-1 h-1 w-10 shrink-0 rounded-full bg-black/15" />
             ) : null}
@@ -102,6 +102,9 @@ export function AskClarity({
                 <Drawer.Title className="mt-0.5 truncate font-medium text-base text-black tracking-tight">
                   {chat.detail?.thread.title ?? "New thread"}
                 </Drawer.Title>
+                <Drawer.Description className="sr-only">
+                  Ask questions about this investment's diligence and get cited answers.
+                </Drawer.Description>
               </div>
               <div className="flex shrink-0 items-center gap-1">
                 {chat.threads.length > 0 ? (

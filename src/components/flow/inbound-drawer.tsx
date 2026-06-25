@@ -334,6 +334,9 @@ export function InboundDrawer({
                       <Drawer.Title className="text-xl font-medium tracking-tight text-black">
                         {deal.company ?? "Untitled pitch"}
                       </Drawer.Title>
+                      <Drawer.Description className="sr-only">
+                        Inbound pitch detail and the extracted company profile.
+                      </Drawer.Description>
                       <div
                         className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] uppercase tracking-[0.2em] text-black/45 tabular-nums"
                         style={monoFont}

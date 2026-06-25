@@ -1,7 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode, useEffect, useId } from "react";
 import { createPortal } from "react-dom";
 import { monoFont } from "@/lib/brand-styles";
 
@@ -31,6 +31,7 @@ export function Modal({
   headerAction,
   children,
 }: ModalProps) {
+  const titleId = useId();
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -57,6 +58,7 @@ export function Modal({
       <div
         role="dialog"
         aria-modal="true"
+        aria-labelledby={titleId}
         className={`relative max-h-[90dvh] w-full overflow-y-auto border border-dashed border-black/25 bg-background p-6 sm:p-8 ${widthClassName}`}
       >
         <div className="mb-5 flex items-start justify-between gap-4">
@@ -86,7 +88,9 @@ export function Modal({
           </button>
         </div>
         <div className="mb-5 flex items-start justify-between gap-4">
-          <h2 className="text-2xl font-medium tracking-tight text-black">{title}</h2>
+          <h2 id={titleId} className="text-2xl font-medium tracking-tight text-black">
+            {title}
+          </h2>
           {headerAction ? <div className="shrink-0">{headerAction}</div> : null}
         </div>
         {children}
