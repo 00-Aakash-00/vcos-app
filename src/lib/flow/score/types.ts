@@ -51,7 +51,7 @@ export interface DimensionAssessment {
   dealEvidence: { quote: string; field: string } | null;
   /** Code-built from thesis fields ("Backs pre-seed and seed") or a verified raw-thesis quote. */
   thesisBasis: string | null;
-  /** Raised only by the adversarial critic; renders as "second look suggested". */
+  /** Raised only by the adversarial critic; renders as "worth a closer look". */
   needsReview: boolean;
 }
 

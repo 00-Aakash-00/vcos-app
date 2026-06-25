@@ -72,7 +72,7 @@ function DimensionRow({ dim }: { dim: DimensionAssessment }) {
         </span>
         {dim.needsReview ? (
           <span className="text-[10px] text-black/40" style={monoFont}>
-            second look suggested
+            worth a closer look
           </span>
         ) : null}
       </div>
@@ -284,7 +284,7 @@ export function FitPanel({ deal, thesisReady, members }: FitPanelProps) {
             </div>
           ))}
           <p className="mt-2 text-[10px] text-black/45" style={monoFont}>
-            Second read agreed · you decide
+            Clear conflict · you decide
           </p>
         </div>
       ) : null}

@@ -162,7 +162,7 @@ function applyCritique(
   const moved = fit.antiThesis.conflicts
     .filter((c) => downgraded.has(norm(c.thesisQuote)))
     .map((c) => ({
-      note: `${c.note} A second read found this is not a clear conflict: ${cleanDashes(
+      note: `${c.note} This may not be a clear conflict: ${cleanDashes(
         sanitizeModelText(reasons.get(norm(c.thesisQuote)) ?? "the quotes do not clearly clash"),
       )}`.trim(),
     }));
