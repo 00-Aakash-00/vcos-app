@@ -12,9 +12,16 @@ import { TextField } from "@/components/ui/text-field";
 import { CashflowBackfill } from "@/components/vista/cashflow-backfill";
 import { DocStatus, FundDocsIntake } from "@/components/vista/fund-docs-intake";
 import { LpRosterEditor } from "@/components/vista/lp-roster-editor";
+import { PositionsEditor } from "@/components/vista/positions-editor";
 import { monoFont, serifFont } from "@/lib/brand-styles";
 import { createVehicle, updateVehicle, uploadFundDocuments } from "@/lib/quarter/actions";
-import type { FlowRow, LpWithTotals, QcDocumentRow, VehicleOverview } from "@/lib/quarter/queries";
+import type {
+  FlowRow,
+  LpWithTotals,
+  PositionRow,
+  QcDocumentRow,
+  VehicleOverview,
+} from "@/lib/quarter/queries";
 
 type Scope = { kind: "personal" } | { kind: "fund"; fundId: string };
 
@@ -24,6 +31,7 @@ interface SetupWizardProps {
   roster: LpWithTotals[];
   flows: FlowRow[];
   docs: QcDocumentRow[];
+  positions: PositionRow[];
 }
 
 const STEPS = [
@@ -31,7 +39,8 @@ const STEPS = [
   { n: 2, label: "The documents" },
   { n: 3, label: "The LPs" },
   { n: 4, label: "The history" },
-  { n: 5, label: "The terms" },
+  { n: 5, label: "The positions" },
+  { n: 6, label: "The terms" },
 ];
 
 const KIND_LABELS: Record<QcDocumentRow["kind"], string> = {
@@ -60,12 +69,14 @@ function firstIncomplete(
   roster: LpWithTotals[],
   flows: FlowRow[],
   docs: QcDocumentRow[],
+  positions: PositionRow[],
 ): number {
   if (!vehicle) return 1;
   if (docs.length === 0) return 2;
   if (roster.length === 0) return 3;
   if (flows.length === 0) return 4;
-  return 5;
+  if (positions.length === 0) return 5;
+  return 6;
 }
 
 // Step 01: the five facts everything downstream hangs on.
@@ -241,15 +252,16 @@ function SideLetterRow({
   );
 }
 
-export function SetupWizard({ scope, vehicle, roster, flows, docs }: SetupWizardProps) {
-  const [step, setStep] = useState(() => firstIncomplete(vehicle, roster, flows, docs));
+export function SetupWizard({ scope, vehicle, roster, flows, docs, positions }: SetupWizardProps) {
+  const [step, setStep] = useState(() => firstIncomplete(vehicle, roster, flows, docs, positions));
 
   const done: Record<number, boolean> = {
     1: vehicle != null,
     2: docs.length > 0,
     3: roster.length > 0,
     4: flows.length > 0,
-    5: false,
+    5: positions.length > 0,
+    6: false,
   };
 
   return (
@@ -428,6 +440,27 @@ export function SetupWizard({ scope, vehicle, roster, flows, docs }: SetupWizard
 
             {step === 5 && vehicle ? (
               <div>
+                <h2 className="text-xl font-medium tracking-tight text-black">The positions</h2>
+                <p className="mt-1 text-sm leading-snug text-black/60">
+                  The companies the fund holds. Each one carries the invested cost and the realized
+                  proceeds the quarter's NAV runs on.
+                </p>
+                <div className="mt-6">
+                  <PositionsEditor qcFundId={vehicle.id} positions={positions} />
+                </div>
+                <div className="mt-8 flex items-center justify-between border-t border-dashed border-black/15 pt-4">
+                  <button type="button" onClick={() => setStep(4)} className={ghostBtn}>
+                    Back
+                  </button>
+                  <button type="button" onClick={() => setStep(6)} className={primaryBtn}>
+                    Continue
+                  </button>
+                </div>
+              </div>
+            ) : null}
+
+            {step === 6 && vehicle ? (
+              <div>
                 <h2 className="text-xl font-medium tracking-tight text-black">The terms</h2>
                 <p className="mt-1 text-sm leading-snug text-black/60">
                   Every term VCOS finds will wait here for your confirmation. You can finish this
@@ -456,7 +489,7 @@ export function SetupWizard({ scope, vehicle, roster, flows, docs }: SetupWizard
                   )}
                 </div>
                 <div className="mt-8 flex items-center justify-between border-t border-dashed border-black/15 pt-4">
-                  <button type="button" onClick={() => setStep(4)} className={ghostBtn}>
+                  <button type="button" onClick={() => setStep(5)} className={ghostBtn}>
                     Back
                   </button>
                   <Link href="/vista" className={primaryBtn}>
