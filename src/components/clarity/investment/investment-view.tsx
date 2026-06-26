@@ -6,6 +6,7 @@ import { useState } from "react";
 import { AskClarity } from "@/components/clarity/chat/ask-clarity";
 import { InboundStatusPill } from "@/components/flow/inbound-status-pill";
 import { TrackInPulse } from "@/components/pulse/track-in-pulse";
+import { TrackInVista } from "@/components/vista/track-in-vista";
 import { useDdProgress } from "@/hooks/use-dd-progress";
 import { monoFont } from "@/lib/brand-styles";
 import type { DdProgress } from "@/lib/clarity/dd/queries";
@@ -31,6 +32,7 @@ export function InvestmentView({
   generatedDocs,
   wiki,
   pulseCompanyId = null,
+  qcPositionId = null,
 }: {
   deal: InboundDeal;
   progress: DdProgress;
@@ -39,6 +41,7 @@ export function InvestmentView({
   generatedDocs: GeneratedDocView[];
   wiki: CompanyWikiView | null;
   pulseCompanyId?: string | null;
+  qcPositionId?: string | null;
 }) {
   const [tab, setTab] = useState<Tab>("diligence");
   // Surface a live status dot in the header while a run is active.
@@ -117,6 +120,7 @@ export function InvestmentView({
             pulseCompanyId={pulseCompanyId}
             dealStatus={deal.status}
           />
+          <TrackInVista profileId={deal.id} qcPositionId={qcPositionId} dealStatus={deal.status} />
           <AskClarity
             deal={deal}
             docCount={documents.length}

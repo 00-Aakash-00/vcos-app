@@ -13,6 +13,7 @@ import { revalidatePath } from "next/cache";
 import type { ActionResult } from "@/lib/inbound/deal-actions";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
+import { getVehicle } from "./queries";
 
 async function currentUser() {
   const supabase = await createClient();
@@ -440,6 +441,73 @@ export async function createPosition(
     return { ok: false, error: error?.message ?? "Could not create the position." };
   revalidatePath("/vista");
   return { ok: true, data: data.id };
+}
+
+// Mirror of Pulse's promoteToPortfolio: a funded Clarity deal becomes a Vista
+// position without re-entering the company. Idempotent (returns the existing
+// position), scoped to the active vehicle, and gated to non-viewers. Reads go
+// through the authenticated client (RLS); the qc_positions write goes through
+// the service role. Direct insert, not createPosition, so it can carry the
+// company_profile_id / pulse_company_id identity.
+export async function promoteToQuarterClose(profileId: string): Promise<ActionResult<string>> {
+  const authClient = await createClient();
+  const { data: profile } = await authClient
+    .from("company_profiles")
+    .select("id, user_id, fund_id, company_name, status")
+    .eq("id", profileId)
+    .maybeSingle();
+  if (!profile) return { ok: false, error: "Deal not found." };
+
+  const vehicle = await getVehicle();
+  if (!vehicle) {
+    return { ok: false, error: "Set up your fund in Vista first, then add this deal." };
+  }
+
+  const svc = createServiceClient();
+  const { data: existing } = await svc
+    .from("qc_positions")
+    .select("id")
+    .eq("qc_fund_id", vehicle.id)
+    .eq("company_profile_id", profileId)
+    .maybeSingle();
+  if (existing) return { ok: true, data: existing.id };
+
+  const gate = await vehicleWriteGate(vehicle.id);
+  if (gate.error) return { ok: false, error: gate.error };
+
+  const { data: pulseLink } = await svc
+    .from("pulse_companies")
+    .select("id")
+    .eq("company_profile_id", profileId)
+    .maybeSingle();
+  const pulseCompanyId = pulseLink?.id ?? null;
+
+  const { data: position, error: insErr } = await svc
+    .from("qc_positions")
+    .insert({
+      qc_fund_id: vehicle.id,
+      name: profile.company_name ?? "Unnamed company",
+      company_profile_id: profileId,
+      pulse_company_id: pulseCompanyId,
+    })
+    .select("id")
+    .single();
+  if (insErr?.code === "23505") {
+    // Raced another promotion (or the pulse-company unique index): the winner's
+    // row is the answer.
+    const { data: raced } = await svc
+      .from("qc_positions")
+      .select("id")
+      .eq("qc_fund_id", vehicle.id)
+      .eq("company_profile_id", profileId)
+      .maybeSingle();
+    if (raced) return { ok: true, data: raced.id };
+  }
+  if (insErr || !position) return { ok: false, error: "Could not add this deal to the fund." };
+
+  revalidatePath("/vista");
+  revalidatePath(`/clarity/${profileId}`);
+  return { ok: true, data: position.id };
 }
 
 export async function addPositionEvent(

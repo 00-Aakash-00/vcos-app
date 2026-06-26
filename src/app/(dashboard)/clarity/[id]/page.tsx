@@ -20,15 +20,23 @@ export default async function InvestmentPage({ params }: { params: Promise<{ id:
   if (!deal) notFound();
 
   const supabase = await createClient();
-  const [progress, documents, valuations, generatedDocs, wiki, { data: pulseCompany }] =
-    await Promise.all([
-      getDdProgress(id),
-      getClarityDocuments(id, deal.messageId),
-      getValuations(id),
-      getGeneratedDocuments(id),
-      getCompanyWiki(id),
-      supabase.from("pulse_companies").select("id").eq("company_profile_id", id).maybeSingle(),
-    ]);
+  const [
+    progress,
+    documents,
+    valuations,
+    generatedDocs,
+    wiki,
+    { data: pulseCompany },
+    { data: qcPosition },
+  ] = await Promise.all([
+    getDdProgress(id),
+    getClarityDocuments(id, deal.messageId),
+    getValuations(id),
+    getGeneratedDocuments(id),
+    getCompanyWiki(id),
+    supabase.from("pulse_companies").select("id").eq("company_profile_id", id).maybeSingle(),
+    supabase.from("qc_positions").select("id").eq("company_profile_id", id).maybeSingle(),
+  ]);
 
   return (
     <InvestmentView
@@ -39,6 +47,7 @@ export default async function InvestmentPage({ params }: { params: Promise<{ id:
       generatedDocs={generatedDocs}
       wiki={wiki}
       pulseCompanyId={pulseCompany?.id ?? null}
+      qcPositionId={qcPosition?.id ?? null}
     />
   );
 }
