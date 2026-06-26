@@ -6,9 +6,13 @@
 // the live lane, per brand law. The progress hook self-stops once the run
 // settles.
 
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { toast } from "sonner";
 import { useVistaProgress } from "@/hooks/use-vista-progress";
 import { monoFont } from "@/lib/brand-styles";
 import type { QuarterRunView } from "@/lib/quarter/queries";
+import { retryAssemble } from "@/lib/quarter/register-actions";
 
 // Map the orchestration's step names onto plain titles. The tear_* steps all
 // fold into a single "Tear sheets" lane title.
@@ -41,15 +45,34 @@ function StatusDot({ status }: { status: string }) {
   return <span className="h-1.5 w-1.5 rounded-full border border-black/25 bg-transparent" />;
 }
 
-export function RunTimeline({ run }: { run: QuarterRunView }) {
+export function RunTimeline({ run, qcFundId }: { run: QuarterRunView; qcFundId: string }) {
   // The poller refreshes the server snapshot while the run is active, then
   // self-stops; this component re-renders from the fresh `run` prop.
   useVistaProgress(run.id, run.status === "queued" || run.status === "running");
+
+  const router = useRouter();
+  const [retrying, setRetrying] = useState(false);
 
   const steps = run.steps;
   const done = steps.filter((s) => s.status === "succeeded").length;
   const progress = steps.length > 0 ? Math.round((done / steps.length) * 100) : 0;
   const failed = run.status === "failed";
+
+  async function retry() {
+    if (retrying) return;
+    setRetrying(true);
+    try {
+      const result = await retryAssemble(qcFundId, run.periodEnd);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      toast("Retrying assembly.");
+      router.refresh();
+    } finally {
+      setRetrying(false);
+    }
+  }
 
   return (
     <div className="border border-dashed border-black/25 bg-background">
@@ -101,11 +124,21 @@ export function RunTimeline({ run }: { run: QuarterRunView }) {
       </ol>
 
       {failed ? (
-        <div className="border-t border-dashed border-black/15 px-5 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-dashed border-black/15 px-5 py-3">
           <p className="text-sm text-black/60">
             {run.error ? `${run.error} ` : ""}The next sweep retries automatically; finished stages
             are kept.
           </p>
+          {!run.parked ? (
+            <button
+              type="button"
+              disabled={retrying}
+              onClick={retry}
+              className="inline-flex h-8 shrink-0 items-center justify-center rounded-md border border-black/15 px-3 text-xs font-medium text-black transition-colors hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              {retrying ? "Retrying" : "Retry now"}
+            </button>
+          ) : null}
         </div>
       ) : null}
     </div>

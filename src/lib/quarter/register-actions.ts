@@ -310,6 +310,57 @@ export async function assembleQuarter(
   return { ok: true, data: { runId, blockers: [] } };
 }
 
+/** Manual "Retry now" for a failed assemble: re-kick the latest run (the
+ *  orchestrator re-claims status in (queued,failed) while attempts remain), or
+ *  start a fresh assembly when none exists. Same write gate as assembleQuarter. */
+export async function retryAssemble(
+  qcFundId: string,
+  periodEnd: string,
+): Promise<ActionResult<null>> {
+  const supabase = await createClient();
+  const { data: vehicle } = await supabase
+    .from("qc_funds")
+    .select("id, fund_id")
+    .eq("id", qcFundId)
+    .maybeSingle();
+  if (!vehicle) return { ok: false, error: "Fund not found." };
+  if (vehicle.fund_id) {
+    const user = await currentUser();
+    const { data: member } = user
+      ? await supabase
+          .from("fund_members")
+          .select("role")
+          .eq("fund_id", vehicle.fund_id)
+          .eq("user_id", user.id)
+          .maybeSingle()
+      : { data: null };
+    if (!member || member.role === "viewer") {
+      return {
+        ok: false,
+        error: "Only fund members can assemble the quarter. Viewers are read-only.",
+      };
+    }
+  }
+
+  const svc = createServiceClient();
+  const { data: run } = await svc
+    .from("qc_runs")
+    .select("id")
+    .eq("qc_fund_id", qcFundId)
+    .eq("kind", "assemble")
+    .eq("period_end", periodEnd)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!run) {
+    const result = await assembleQuarter(qcFundId, periodEnd);
+    return result.ok ? { ok: true, data: null } : result;
+  }
+  await kickQuarterWork(run.id);
+  revalidatePath("/vista");
+  return { ok: true, data: null };
+}
+
 /** Pre-flight readout for the UI (named blockers, plain English). */
 export async function getAssembleBlockers(
   qcFundId: string,

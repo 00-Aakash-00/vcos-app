@@ -78,7 +78,7 @@ export default async function QuarterPage({ params }: { params: Promise<{ quarte
         {stage === "tie-out" && pack ? (
           <PackReview pack={pack} />
         ) : stage === "assemble" && run ? (
-          <RunTimeline run={run} />
+          <RunTimeline run={run} qcFundId={vehicle.id} />
         ) : (
           <MarksTable qcFundId={vehicle.id} periodEnd={periodEnd} positions={positions} />
         )}
