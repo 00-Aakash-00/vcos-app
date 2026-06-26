@@ -35,7 +35,7 @@ function severityPill(severity: RegisterEntry["severity"]): { label: string } | 
 // editAndConfirmTerm -> def.normalize reads it back cleanly. KEEP SIMPLE: a
 // percent for fee/carry/hurdle/offset, a select for the waterfall, a yes/no for
 // present-style terms, free text otherwise.
-type EditorKind = "percent" | "waterfall" | "yesno" | "text";
+type EditorKind = "percent" | "waterfall" | "yesno" | "years" | "usd" | "valuation" | "text";
 
 function editorKind(termKey: TermKey): EditorKind {
   switch (termKey) {
@@ -43,7 +43,16 @@ function editorKind(termKey: TermKey): EditorKind {
     case "carried_interest_rate":
     case "preferred_return_hurdle":
     case "fee_offset":
+    case "gp_commitment":
+    case "no_fault_divorce":
       return "percent";
+    case "investment_period":
+    case "fund_term":
+      return "years";
+    case "organizational_expense_cap":
+      return "usd";
+    case "valuation_policy":
+      return "valuation";
     case "waterfall_type":
       return "waterfall";
     case "gp_catch_up":
@@ -72,6 +81,12 @@ const YESNO_OPTIONS = [
   { value: "no", label: "No" },
 ];
 
+const VALUATION_OPTIONS = [
+  { value: "asc_820", label: "ASC 820 (US GAAP)" },
+  { value: "ipev", label: "IPEV" },
+  { value: "other", label: "Other" },
+];
+
 // Map the editor inputs to the raw value editAndConfirmTerm normalizes. Returns
 // null when the entry is not yet a valid setting (the action also re-validates).
 function buildRawValue(termKey: TermKey, kind: EditorKind, text: string): unknown {
@@ -80,7 +95,24 @@ function buildRawValue(termKey: TermKey, kind: EditorKind, text: string): unknow
     if (!Number.isFinite(pct)) return null;
     if (termKey === "management_fee_rate") return { pct, basis: "committed" };
     if (termKey === "preferred_return_hurdle") return { pct, compounding: "annual" };
+    if (termKey === "gp_commitment") return { pct, usd: null };
+    if (termKey === "no_fault_divorce") return { thresholdPct: pct };
     return { pct };
+  }
+  if (kind === "years") {
+    const years = Number(text);
+    if (!Number.isFinite(years)) return null;
+    return { years, extensions: null };
+  }
+  if (kind === "usd") {
+    const usd = Number(text.replace(/[$,\s]/g, ""));
+    if (!Number.isFinite(usd)) return null;
+    return { usd };
+  }
+  if (kind === "valuation") {
+    const t = text.trim();
+    if (!t) return null;
+    return { standard: t };
   }
   if (kind === "waterfall") return { kind: text };
   if (kind === "yesno") {
@@ -268,6 +300,28 @@ function RegisterCard({ entry, focused, registerEnter }: RegisterCardProps) {
                 label="Rate (%)"
                 type="number"
                 step="any"
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+              />
+            ) : kind === "years" ? (
+              <TextField
+                label="Years"
+                type="number"
+                step="any"
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+              />
+            ) : kind === "usd" ? (
+              <TextField
+                label="Amount ($)"
+                type="text"
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+              />
+            ) : kind === "valuation" ? (
+              <SelectField
+                label="Valuation standard"
+                options={[{ value: "", label: "Select" }, ...VALUATION_OPTIONS]}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
               />
