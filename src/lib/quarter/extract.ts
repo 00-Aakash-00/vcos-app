@@ -75,7 +75,7 @@ Rules, in priority order:
 7. Disambiguation traps:
    - gp_catch_up.pct is the GP's SHARE of profits during the catch-up (commonly 100%, meaning the GP receives all distributions in the catch-up tier), NOT the carried interest rate. A "100% catch-up" is pct 100 even when carry is 20%.
    - no_fault_divorce.thresholdPct is the percentage of LP interests required to dissolve or remove the GP WITHOUT cause (commonly 66-80%); do not confuse it with a key-person vote or any other threshold.
-   - recycling: if the agreement permits reinvestment of proceeds (recycling / reinvestment), set permitted true and capture the cap (as a percent of commitments) and the time window in years.
+   - recycling: scan for any language letting the fund redeploy proceeds rather than distribute them, such as "may reinvest", "reinvestment", "recycle", "recycling", or "recall" of capital/distributions, and when present set permitted true. Fill capPctOfCommitments as the cap stated as a percent of commitments ("may reinvest ... up to one hundred ten percent (110%) of Commitments" -> 110) and windowYears as the reinvestment window in years, converting any month figure ("within twenty-four (24) months" -> 2). If the agreement forbids reinvestment, set permitted false with capPctOfCommitments and windowYears both null.
    - clawback.escrowPct: only set a number if the agreement states an escrow percentage; otherwise leave it null.
 8. sourceRef: the nearest section number or heading.
 9. Extract ONLY these terms: ${keys.join(", ")}.`;
