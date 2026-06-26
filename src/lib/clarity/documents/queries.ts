@@ -15,6 +15,8 @@ export interface ClarityDoc {
   contentLength: number | null;
   parseStatus: string;
   source: "upload" | "deck";
+  /** Original external URL when this entry was added by URL (link); null for uploads/deck. */
+  sourceUrl: string | null;
   createdAt: string;
 }
 
@@ -27,7 +29,7 @@ export async function getClarityDocuments(
   const { data: uploads } = await supabase
     .from("clarity_documents")
     .select(
-      "id, filename, kind, doc_type, summary, analysis_status, content_type, content_length, parse_status, created_at",
+      "id, filename, kind, doc_type, summary, analysis_status, content_type, content_length, parse_status, source_url, created_at",
     )
     .eq("company_profile_id", companyProfileId)
     .order("created_at", { ascending: false });
@@ -43,6 +45,7 @@ export async function getClarityDocuments(
     contentLength: d.content_length,
     parseStatus: d.parse_status,
     source: "upload",
+    sourceUrl: d.source_url,
     createdAt: d.created_at,
   }));
 
@@ -65,6 +68,7 @@ export async function getClarityDocuments(
         contentLength: a.content_length,
         parseStatus: a.parse_status,
         source: "deck",
+        sourceUrl: null,
         createdAt: a.created_at,
       });
     }

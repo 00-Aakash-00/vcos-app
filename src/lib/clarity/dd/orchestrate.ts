@@ -283,6 +283,31 @@ export async function processPendingRuns(maxRuns = 3): Promise<{ processed: stri
 const STUCK_DOC_MS = 5 * 60 * 1000;
 const WIKI_RECENT_MS = 30 * 60 * 1000;
 
+// Cron safety-net for stuck PARSING. The upload path schedules processClarityDocument
+// in an after() task; if that task is dropped (a killed serverless invocation) or the
+// final save fails transiently, a document can sit in 'parsing' forever -- the
+// enrichment sweep above only looks at already-'parsed' docs. This finds documents
+// stuck in queued/parsing past the window, touches updated_at (so they are not
+// re-claimed every tick while a re-kick is back in flight), and returns their ids for
+// the caller to re-kick off the request's critical path. The stuck window comfortably
+// exceeds the max in-flight parse time (60 polls x 3s), so a live parse is never
+// re-kicked. Re-parsing is idempotent (re-download + re-parse + upsert the result).
+export async function claimStuckParseDocs(maxDocs = 5): Promise<string[]> {
+  const svc = createServiceClient();
+  const staleBefore = new Date(Date.now() - STUCK_DOC_MS).toISOString();
+  const { data: stuck } = await svc
+    .from("clarity_documents")
+    .select("id")
+    .in("parse_status", ["queued", "parsing"])
+    .lt("updated_at", staleBefore)
+    .limit(maxDocs);
+  const ids = (stuck ?? []).map((d) => d.id);
+  if (ids.length) {
+    await svc.from("clarity_documents").update({ parse_status: "parsing" }).in("id", ids);
+  }
+  return ids;
+}
+
 export async function processPendingDocs(
   maxDocs = 5,
 ): Promise<{ enriched: string[]; rebuilt: string[] }> {

@@ -105,7 +105,7 @@ export async function loadCompanyContext(
   // Uploaded data-room + research docs (parsed to markdown).
   const { data: uploads } = await svc
     .from("clarity_documents")
-    .select("id, filename, kind, doc_type, summary, markdown, structured")
+    .select("id, filename, kind, doc_type, summary, markdown, structured, source_url")
     .eq("company_profile_id", profile.id)
     .eq("parse_status", "parsed");
   for (const d of uploads ?? []) {
@@ -118,6 +118,7 @@ export async function loadCompanyContext(
         summary: d.summary ?? null,
         markdown: d.markdown ?? "",
         structured,
+        url: d.source_url,
       });
     }
   }
@@ -138,20 +139,35 @@ export async function loadCompanyContext(
           summary: null,
           markdown: a.markdown,
           structured: null,
+          url: null,
         });
       }
     }
   }
 
-  let docIndex =
-    [...docs.entries()]
-      .map(
-        ([id, d]) =>
-          `  - ${id}: ${d.filename ?? "untitled"} [${DOC_TYPE_LABELS[d.docType]}]${
-            d.structured?.sheets.length ? " (spreadsheet -> use read_table for exact cells)" : ""
-          }${d.summary ? `\n      ${d.summary}` : ""}`,
-      )
-      .join("\n") || "  (none uploaded yet)";
+  // Present files and links as two distinct groups, each with how to read it, so
+  // every agent (DD subagents, chat, verify, synthesis) treats them correctly: a
+  // file is read in full with read_document; a link carries a captured snapshot of a
+  // web page, is cited by its URL, can be re-fetched live with get_page_contents, and
+  // (for the company's own site) is a self-published claim to corroborate.
+  const entries = [...docs.entries()];
+  const fileLine = ([id, d]: [string, DocEntry]) =>
+    `  - ${id}: ${d.filename ?? "untitled"} [${DOC_TYPE_LABELS[d.docType]}]${
+      d.structured?.sheets.length ? " (spreadsheet -> use read_table for exact cells)" : ""
+    }${d.summary ? `\n      ${d.summary}` : ""}`;
+  const linkLine = ([id, d]: [string, DocEntry]) =>
+    `  - ${id}: ${d.filename ?? "untitled"} -> ${d.url}${d.summary ? `\n      ${d.summary}` : ""}`;
+  const files = entries.filter(([, d]) => !d.url);
+  const links = entries.filter(([, d]) => d.url);
+  const fileBlock = files.length
+    ? `Uploaded files (read the full text with read_document by id):\n${files.map(fileLine).join("\n")}`
+    : "";
+  const linkBlock = links.length
+    ? `Links / web pages (read the captured page text with read_document by id; cite the URL shown, not a filename; the text is a snapshot, so re-fetch the live page with get_page_contents when freshness matters; pages from the company's own site are self-published claims to corroborate):\n${links
+        .map(linkLine)
+        .join("\n")}`
+    : "";
+  let docIndex = [fileBlock, linkBlock].filter(Boolean).join("\n\n") || "  (none uploaded yet)";
 
   // Honesty note for chat: documents mid-parse exist but are not yet readable.
   if (opts.noteParsing) {

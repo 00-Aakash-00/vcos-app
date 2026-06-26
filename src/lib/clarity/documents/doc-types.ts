@@ -15,10 +15,19 @@ export const DOC_TYPES = [
   "market_research",
   "product",
   "team",
+  "website",
   "other",
 ] as const;
 
 export type DocType = (typeof DOC_TYPES)[number];
+
+// Types the AI enrichment classifier may assign. "website" is excluded: it is a
+// provenance tag set deterministically when a page is crawled from the company's
+// own site (so the classifier never mislabels an uploaded file as a website page).
+export const CLASSIFIABLE_DOC_TYPES = DOC_TYPES.filter((t) => t !== "website") as Exclude<
+  DocType,
+  "website"
+>[];
 
 // How an uploaded file is parsed.
 export type ParseStrategy = "text" | "tabular" | "rich" | "rejected";
@@ -33,6 +42,7 @@ export const DOC_TYPE_LABELS: Record<DocType, string> = {
   market_research: "Market research",
   product: "Product / tech",
   team: "Team",
+  website: "Company website",
   other: "Other",
 };
 
@@ -195,6 +205,8 @@ const DOC_TYPE_INSTRUCTIONS: Record<DocType, string | undefined> = {
   market_research: GENERAL_INSTRUCTION,
   product: GENERAL_INSTRUCTION,
   team: GENERAL_INSTRUCTION,
+  // Crawled web pages arrive as text already; they never go through LlamaParse.
+  website: undefined,
   other: GENERAL_INSTRUCTION,
 };
 
@@ -220,6 +232,8 @@ export const DOC_TYPE_GUIDANCE: Record<DocType, string> = {
   product:
     "Product or technical document. Assess what is shipped versus roadmap, the architecture and its scalability, IP ownership, and third-party or model dependencies. Separate demonstrated capability from aspiration.",
   team: "Team document. Assess founder-market fit, prior track record, completeness of the founding team, and any key-person risk. Corroborate bios against public sources where it matters.",
+  website:
+    "A page crawled from the company's OWN website. This is self-published marketing material, the least objective source in diligence: treat every statement as a company claim, not established fact, and corroborate anything material against independent sources before relying on it. Still useful for product positioning, pricing, named customers, team, and the company's own framing.",
   other:
     "General due-diligence document. Read it for any material facts, figures, or risks relevant to your workstream and ground every claim in its exact content.",
 };

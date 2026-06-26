@@ -26,7 +26,13 @@ import { ddModel, generateDeepText, groqOptions, withGroqRetry } from "@/lib/ai/
 import { cleanDashes, cleanDeep, sanitizeModelText } from "@/lib/clarity/text";
 import type { Json } from "@/lib/supabase/database.types";
 import { createServiceClient } from "@/lib/supabase/service";
-import { DOC_TYPE_LABELS, DOC_TYPES, type DocType, normalizeDocType } from "./doc-types";
+import {
+  CLASSIFIABLE_DOC_TYPES,
+  DOC_TYPE_LABELS,
+  DOC_TYPES,
+  type DocType,
+  normalizeDocType,
+} from "./doc-types";
 
 // How much of a document's parsed text the classifier reads. The head (plus filename)
 // is highly diagnostic for both type and summary; a giant model's first sheets are
@@ -37,7 +43,7 @@ const CLASSIFY_HEAD = 24_000;
 
 export const DocEnrichmentSchema = z.object({
   doc_type: z
-    .enum(DOC_TYPES)
+    .enum(CLASSIFIABLE_DOC_TYPES as unknown as [DocType, ...DocType[]])
     .describe("The document's type, judged from its actual content (not just the filename)"),
   type_confidence: z
     .enum(["high", "medium", "low"])
@@ -72,7 +78,7 @@ interface DocAnalysis {
 }
 
 function typeMenu(): string {
-  return DOC_TYPES.map((t) => `  - ${t}: ${DOC_TYPE_LABELS[t]}`).join("\n");
+  return CLASSIFIABLE_DOC_TYPES.map((t) => `  - ${t}: ${DOC_TYPE_LABELS[t]}`).join("\n");
 }
 
 // Classify + summarize one parsed document, then store the result. Never throws:
@@ -197,7 +203,7 @@ What a diligent investor still needs that the data room does not yet answer (fin
 ## Flags
 Any inconsistencies between documents, figures that do not reconcile, or risks worth a closer look. Write "None surfaced from the current data room." if there are none.
 
-Rules: ground every fact in a named source document; never invent numbers or facts not present in the summaries; if something is unknown, say so plainly. Be specific and quantitative. Plainspoken and direct. Do not use em dashes. Avoid the words: synergy, leverage, seamless, robust, cutting-edge, world-class, streamline, optimize.`;
+Rules: ground every fact in a named source document; never invent numbers or facts not present in the summaries; if something is unknown, say so plainly. Pages typed "Company website" are the company's own self-published content: attribute them as company claims rather than independent fact, and reconcile them against other sources. Be specific and quantitative. Plainspoken and direct. Do not use em dashes. Avoid the words: synergy, leverage, seamless, robust, cutting-edge, world-class, streamline, optimize.`;
 
 interface WikiDoc {
   id: string;
@@ -206,6 +212,8 @@ interface WikiDoc {
   summary: string | null;
   keyPoints: string[];
   period: string;
+  /** Original external URL when this entry was added by URL (link); null for uploads. */
+  sourceUrl: string | null;
 }
 
 function peopleLine(people: unknown): string {
@@ -223,7 +231,17 @@ function peopleLine(people: unknown): string {
 // gets this as grounding so the wiki's "Data room" section is accurate).
 function buildIndex(docs: WikiDoc[], deckNames: string[]): string {
   const groups = new Map<DocType, string[]>();
+  // Links (entries added by URL: crawled site pages + user-added links) are listed
+  // separately from uploaded files, so the wiki never presents a web page as if it
+  // were a document. Files group by type; links group together with their URL.
+  const linkLines: string[] = [];
   for (const d of docs) {
+    if (d.sourceUrl) {
+      linkLines.push(
+        `${d.filename ?? "untitled"} (${d.sourceUrl}) - ${d.summary ?? "(no summary)"}`,
+      );
+      continue;
+    }
     const line = `${d.filename ?? "untitled"} - ${d.summary ?? "(no summary)"}${
       d.period ? ` [${d.period}]` : ""
     }`;
@@ -241,6 +259,13 @@ function buildIndex(docs: WikiDoc[], deckNames: string[]): string {
     const lines = groups.get(t);
     if (!lines?.length) continue;
     parts.push(`${DOC_TYPE_LABELS[t]}:\n${lines.map((l) => `  - ${l}`).join("\n")}`);
+  }
+  if (linkLines.length) {
+    parts.push(
+      `Links / web pages (external or self-published references, not uploaded files; treat as company claims and cite the URL):\n${linkLines
+        .map((l) => `  - ${l}`)
+        .join("\n")}`,
+    );
   }
   return parts.join("\n") || "(no documents in the data room yet)";
 }
@@ -272,7 +297,7 @@ export async function rebuildCompanyWiki(companyProfileId: string): Promise<void
 
   const { data: rows } = await svc
     .from("clarity_documents")
-    .select("id, filename, doc_type, summary, analysis, analysis_status")
+    .select("id, filename, doc_type, summary, analysis, analysis_status, source_url")
     .eq("company_profile_id", companyProfileId)
     .eq("analysis_status", "done");
   const docs: WikiDoc[] = (rows ?? [])
@@ -286,6 +311,7 @@ export async function rebuildCompanyWiki(companyProfileId: string): Promise<void
         summary: r.summary,
         keyPoints: Array.isArray(a.key_points) ? a.key_points : [],
         period: typeof a.period === "string" ? a.period : "",
+        sourceUrl: r.source_url,
       };
     });
 
@@ -373,10 +399,28 @@ Compile the company wiki now, following your section structure and grounding rul
     return;
   }
 
+  // Append a deterministic, clickable "Sources" section for the links in the data room
+  // (entries added by URL). Built in code, not by the model: LLMs mangle long URLs, and
+  // these source_urls are already http(s)-validated (assertSafeUrl at ingest). The URL is
+  // wrapped in <> (CommonMark) so any special character survives, and brackets are stripped
+  // from the label so the link syntax can't break. The wiki row summary stays the model's
+  // first line (the Sources list is an appendix, not the gist).
+  const linkDocs = docs.filter((d) => d.sourceUrl);
+  const sourcesSection = linkDocs.length
+    ? `\n\n## Sources\n${linkDocs
+        .map((d) => {
+          const label = (d.filename?.trim() || d.sourceUrl || "Link").replace(/[[\]]/g, "");
+          const gist = d.summary?.replace(/\s+/g, " ").trim();
+          return `- [${label}](<${d.sourceUrl}>)${gist ? `: ${gist}` : ""}`;
+        })
+        .join("\n")}`
+    : "";
+  const finalMarkdown = `${markdown}${sourcesSection}`;
+
   await svc.from("clarity_company_wiki").upsert(
     {
       company_profile_id: companyProfileId,
-      markdown,
+      markdown: finalMarkdown,
       summary: firstLine(markdown) || null,
       status: "ready",
     },

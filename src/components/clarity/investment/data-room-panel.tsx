@@ -2,6 +2,7 @@
 
 import {
   CheckCircle2,
+  ExternalLink,
   FileText,
   Link2,
   Loader2,
@@ -113,6 +114,128 @@ function DocTypeControl({ companyProfileId, doc }: { companyProfileId: string; d
   );
 }
 
+// Bare host of a link's source URL (drops the "www." prefix) for the row caption.
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}
+
+function GroupHeader({ children }: { children: ReactNode }) {
+  return (
+    <p className="mb-2 text-[10px] uppercase tracking-[0.25em] text-black/45" style={monoFont}>
+      {children}
+    </p>
+  );
+}
+
+// One data-room entry. An uploaded file (FileText, opens the in-app preview) or a link
+// added by URL (Link2, shows its host, and an "open source" action to the live page).
+function DocRow({
+  companyProfileId,
+  doc,
+  onPreview,
+  onRemove,
+}: {
+  companyProfileId: string;
+  doc: ClarityDoc;
+  onPreview: (doc: ClarityDoc) => void;
+  onRemove: (doc: ClarityDoc) => void;
+}) {
+  const isLink = !!doc.sourceUrl;
+  const Icon = isLink ? Link2 : FileText;
+  return (
+    <li className="flex items-center gap-3 px-4 py-3">
+      <Icon size={16} strokeWidth={1.5} aria-hidden="true" className="shrink-0 text-black/45" />
+      <div className="min-w-0 flex-1">
+        <button
+          type="button"
+          onClick={() => onPreview(doc)}
+          className="block max-w-full truncate text-left text-sm text-black hover:underline"
+        >
+          {doc.filename ?? "Untitled"}
+        </button>
+        {doc.summary ? (
+          <p className="mt-1 line-clamp-2 text-xs leading-snug text-black/55">{doc.summary}</p>
+        ) : null}
+        <div
+          className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] uppercase tracking-[0.15em] text-black/40"
+          style={monoFont}
+        >
+          <span>
+            {doc.source === "deck" ? "Deck" : doc.kind === "research" ? "Research" : "Data room"}
+          </span>
+          {isLink && doc.sourceUrl ? (
+            <>
+              <span aria-hidden="true">.</span>
+              <span className="max-w-[16rem] truncate normal-case tracking-normal">
+                {hostOf(doc.sourceUrl)}
+              </span>
+            </>
+          ) : null}
+          {doc.contentLength ? (
+            <>
+              <span aria-hidden="true">.</span>
+              <span className="tabular-nums">{formatSize(doc.contentLength)}</span>
+            </>
+          ) : null}
+          <DocTypeControl companyProfileId={companyProfileId} doc={doc} />
+        </div>
+      </div>
+      <ParseState doc={doc} />
+      {isLink && doc.sourceUrl ? (
+        <a
+          href={doc.sourceUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-black/40 transition-colors hover:bg-black/5 hover:text-black active:scale-[0.97]"
+        >
+          <ExternalLink size={15} strokeWidth={1.5} aria-hidden="true" />
+          <span className="sr-only">Open source link in a new tab</span>
+        </a>
+      ) : null}
+      {doc.source === "upload" ? (
+        <button
+          type="button"
+          onClick={() => onRemove(doc)}
+          aria-label="Remove document"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-black/40 transition-colors hover:bg-black/5 hover:text-black active:scale-[0.97]"
+        >
+          <Trash2 size={15} strokeWidth={1.5} />
+        </button>
+      ) : null}
+    </li>
+  );
+}
+
+function DocList({
+  companyProfileId,
+  docs,
+  onPreview,
+  onRemove,
+}: {
+  companyProfileId: string;
+  docs: ClarityDoc[];
+  onPreview: (doc: ClarityDoc) => void;
+  onRemove: (doc: ClarityDoc) => void;
+}) {
+  return (
+    <ul className="divide-y divide-dashed divide-black/15 border border-dashed border-black/25">
+      {docs.map((doc) => (
+        <DocRow
+          key={doc.id}
+          companyProfileId={companyProfileId}
+          doc={doc}
+          onPreview={onPreview}
+          onRemove={onRemove}
+        />
+      ))}
+    </ul>
+  );
+}
+
 export function DataRoomPanel({
   companyProfileId,
   documents,
@@ -191,6 +314,11 @@ export function DataRoomPanel({
       toast.error(res.error);
     }
   }
+
+  // Links (entries added by URL) are surfaced as their own group, distinct from
+  // uploaded files and the pitch deck.
+  const links = documents.filter((d) => d.sourceUrl);
+  const docs = documents.filter((d) => !d.sourceUrl);
 
   return (
     <div className="flex flex-col gap-4">
@@ -284,7 +412,7 @@ export function DataRoomPanel({
         ) : null}
       </div>
 
-      {/* Document list */}
+      {/* Document + link list */}
       {documents.length === 0 ? (
         <div className="border border-dashed border-black/25 px-5 py-10 text-center">
           <FileText
@@ -297,63 +425,36 @@ export function DataRoomPanel({
             No documents yet. Upload the data room to get started.
           </p>
         </div>
+      ) : links.length === 0 ? (
+        <DocList
+          companyProfileId={companyProfileId}
+          docs={docs}
+          onPreview={setPreview}
+          onRemove={remove}
+        />
       ) : (
-        <ul className="divide-y divide-dashed divide-black/15 border border-dashed border-black/25">
-          {documents.map((doc) => (
-            <li key={doc.id} className="flex items-center gap-3 px-4 py-3">
-              <FileText
-                size={16}
-                strokeWidth={1.5}
-                aria-hidden="true"
-                className="shrink-0 text-black/45"
+        <div className="flex flex-col gap-5">
+          {docs.length > 0 ? (
+            <section>
+              <GroupHeader>Documents</GroupHeader>
+              <DocList
+                companyProfileId={companyProfileId}
+                docs={docs}
+                onPreview={setPreview}
+                onRemove={remove}
               />
-              <div className="min-w-0 flex-1">
-                <button
-                  type="button"
-                  onClick={() => setPreview(doc)}
-                  className="block max-w-full truncate text-left text-sm text-black hover:underline"
-                >
-                  {doc.filename ?? "Untitled"}
-                </button>
-                {doc.summary ? (
-                  <p className="mt-1 line-clamp-2 text-xs leading-snug text-black/55">
-                    {doc.summary}
-                  </p>
-                ) : null}
-                <div
-                  className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] uppercase tracking-[0.15em] text-black/40"
-                  style={monoFont}
-                >
-                  <span>
-                    {doc.source === "deck"
-                      ? "Deck"
-                      : doc.kind === "research"
-                        ? "Research"
-                        : "Data room"}
-                  </span>
-                  {doc.contentLength ? (
-                    <>
-                      <span aria-hidden="true">.</span>
-                      <span className="tabular-nums">{formatSize(doc.contentLength)}</span>
-                    </>
-                  ) : null}
-                  <DocTypeControl companyProfileId={companyProfileId} doc={doc} />
-                </div>
-              </div>
-              <ParseState doc={doc} />
-              {doc.source === "upload" ? (
-                <button
-                  type="button"
-                  onClick={() => remove(doc)}
-                  aria-label="Remove document"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md text-black/40 transition-colors hover:bg-black/5 hover:text-black active:scale-[0.97]"
-                >
-                  <Trash2 size={15} strokeWidth={1.5} />
-                </button>
-              ) : null}
-            </li>
-          ))}
-        </ul>
+            </section>
+          ) : null}
+          <section>
+            <GroupHeader>Links / Sources</GroupHeader>
+            <DocList
+              companyProfileId={companyProfileId}
+              docs={links}
+              onPreview={setPreview}
+              onRemove={remove}
+            />
+          </section>
+        </div>
       )}
 
       <DocumentPreview doc={preview} open={!!preview} onClose={() => setPreview(null)} />

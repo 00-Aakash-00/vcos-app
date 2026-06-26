@@ -229,6 +229,7 @@ export type Database = {
           markdown: string | null;
           parse_status: string;
           source: string;
+          source_url: string | null;
           storage_path: string | null;
           structured: Json | null;
           summary: string | null;
@@ -251,6 +252,7 @@ export type Database = {
           markdown?: string | null;
           parse_status?: string;
           source?: string;
+          source_url?: string | null;
           storage_path?: string | null;
           structured?: Json | null;
           summary?: string | null;
@@ -273,6 +275,7 @@ export type Database = {
           markdown?: string | null;
           parse_status?: string;
           source?: string;
+          source_url?: string | null;
           storage_path?: string | null;
           structured?: Json | null;
           summary?: string | null;
@@ -312,6 +315,7 @@ export type Database = {
           location: string | null;
           message_id: string | null;
           people: Json;
+          site_crawled_at: string | null;
           source: string;
           stage: string | null;
           status: string;
@@ -335,6 +339,7 @@ export type Database = {
           location?: string | null;
           message_id?: string | null;
           people?: Json;
+          site_crawled_at?: string | null;
           source?: string;
           stage?: string | null;
           status?: string;
@@ -358,6 +363,7 @@ export type Database = {
           location?: string | null;
           message_id?: string | null;
           people?: Json;
+          site_crawled_at?: string | null;
           source?: string;
           stage?: string | null;
           status?: string;

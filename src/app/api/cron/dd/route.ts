@@ -1,10 +1,13 @@
 import { after } from "next/server";
 import { processPendingChatTurns } from "@/lib/clarity/chat/run";
+import { ingestPendingSites } from "@/lib/clarity/dd/ingest-site";
 import {
+  claimStuckParseDocs,
   processPendingDocs,
   processPendingRuns,
   runDueDiligence,
 } from "@/lib/clarity/dd/orchestrate";
+import { processClarityDocument } from "@/lib/clarity/documents/actions";
 import { processPendingDealScores, runDealScore } from "@/lib/flow/score/run";
 
 // DD run worker + cron safety-net. Excluded from the auth proxy (api/cron/*),
@@ -29,18 +32,29 @@ export async function GET(req: Request): Promise<Response> {
     // DD runs, document understanding (enrichment + wiki), chat turns, and
     // Flow thesis-fit scores share this tick (scores are short runs; split into
     // their own cron route if contention ever shows).
-    const [runs, docs, chat, scores] = await Promise.all([
+    const [runs, docs, chat, scores, sites, reparse] = await Promise.all([
       processPendingRuns(),
       processPendingDocs(),
       processPendingChatTurns(),
       processPendingDealScores(),
+      ingestPendingSites(),
+      claimStuckParseDocs(),
     ]);
+    // Re-kick documents stuck in parsing off the response's critical path (a parse can
+    // poll LlamaParse for minutes), the same way the upload action schedules it.
+    for (const id of reparse) {
+      after(() =>
+        processClarityDocument(id).catch((e) => console.error("[cron/dd] reparse failed:", id, e)),
+      );
+    }
     return Response.json({
       ok: true,
       ...runs,
       ...docs,
       chatProcessed: chat.processed,
       scoresProcessed: scores.processed,
+      sitesIngested: sites.ingested,
+      reparsed: reparse,
     });
   } catch (e) {
     console.error("[cron/dd] failed:", e);

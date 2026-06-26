@@ -5,6 +5,7 @@ import { after } from "next/server";
 import { DD_MODEL } from "@/lib/ai/sdk";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
+import { ingestCompanySite } from "./ingest-site";
 import { runDueDiligence } from "./orchestrate";
 import { type DdProgress, getDdProgress } from "./queries";
 
@@ -68,6 +69,11 @@ export async function startDdRun(
   if (error || !run) return { ok: false, error: error?.message ?? "Could not start the run." };
 
   after(() => runDueDiligence(run.id).catch((e) => console.error("[dd] run failed:", e)));
+  // Crawl the company's own website into the data room, off the critical path (never
+  // blocks the run). Idempotent; the cron backstop re-tries if this after() is dropped.
+  after(() =>
+    ingestCompanySite(companyProfileId).catch((e) => console.error("[dd] site ingest failed:", e)),
+  );
   revalidatePath(`/clarity/${companyProfileId}`);
   return { ok: true, data: { runId: run.id } };
 }

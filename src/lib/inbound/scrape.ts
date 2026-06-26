@@ -55,7 +55,7 @@ function tavilyApiKey(): string {
 // Coerce arbitrary user input into a valid http(s) URL. A bare domain like
 // "ramp.com" (or "www.ramp.com/about") becomes "https://ramp.com/about".
 // Returns null when the input can't be turned into an http(s) URL.
-function normalizeUrl(raw: string): string | null {
+export function normalizeUrl(raw: string): string | null {
   const trimmed = raw.trim();
   if (!trimmed) return null;
   const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
@@ -72,7 +72,7 @@ function normalizeUrl(raw: string): string | null {
 // Strip common nav/boilerplate noise from extracted page text. Exa/Tavily already
 // return mostly-clean body text; this trims cookie banners, skip-links, and the
 // long whitespace runs that survive markdown conversion.
-function tidyPageText(raw: string | null | undefined): string {
+export function tidyPageText(raw: string | null | undefined): string {
   if (!raw) return "";
   return (
     raw

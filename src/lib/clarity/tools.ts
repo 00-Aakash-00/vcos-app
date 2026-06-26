@@ -71,6 +71,8 @@ export interface DocEntry {
   markdown: string;
   /** Exact per-sheet cells for spreadsheet/CSV documents (read_table); null otherwise. */
   structured: TabularStructured | null;
+  /** Original external URL when this doc was added by URL (link); cite this. Null otherwise. */
+  url: string | null;
 }
 
 // Dense / high-precision document types get a larger read window so a full cap table
@@ -89,14 +91,18 @@ export function makeReadDocumentTool(docs: Map<string, DocEntry>) {
       .map(
         ([id, d]) =>
           `- ${id} - ${d.filename ?? "untitled"} (${DOC_TYPE_LABELS[d.docType]})${
-            d.summary ? `: ${d.summary}` : ""
-          }`,
+            d.url ? ` [link: ${d.url}]` : ""
+          }${d.summary ? `: ${d.summary}` : ""}`,
       )
       .join("\n") || "(no documents uploaded)";
   return tool({
     description:
       "Read the parsed text of one of this investment's documents by id. Long documents are " +
-      "returned in windows; pass `offset` to read the next part. Available documents:\n" +
+      "returned in windows; pass `offset` to read the next part. An entry marked [link: URL] is a " +
+      "web page, not an uploaded file: its text is a captured snapshot, so cite the URL (not a " +
+      "filename) and use get_page_contents to re-fetch the live page when freshness matters; a page " +
+      "from the company's own site is self-published, so treat it as a claim to corroborate. " +
+      "Available documents:\n" +
       index,
     inputSchema: z.object({
       documentId: z.string().describe("One of the document ids listed in this tool's description"),
@@ -126,6 +132,8 @@ export function makeReadDocumentTool(docs: Map<string, DocEntry>) {
       return {
         filename: d.filename,
         type: DOC_TYPE_LABELS[d.docType],
+        // The source URL for a link, so the agent cites it (the memo renders it clickable).
+        ...(d.url ? { url: d.url } : {}),
         // The AI gist, so the agent can orient before reading the full window.
         ...(d.summary ? { summary: d.summary } : {}),
         // How to read this specific kind of document (the analyst's "skill").

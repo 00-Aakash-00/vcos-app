@@ -95,8 +95,11 @@ export function DocumentPreview({
   if (!active) return null;
 
   const filename = active.filename ?? "Document";
+  // Prefer the stored copy (uploads + hosted-file links); fall back to the source URL
+  // for web-page links, which keep no stored file.
   const openOriginal = () => {
-    if (data?.url) window.open(data.url, "_blank", "noopener,noreferrer");
+    const target = data?.url ?? data?.sourceUrl;
+    if (target) window.open(target, "_blank", "noopener,noreferrer");
   };
 
   return (
@@ -137,7 +140,7 @@ export function DocumentPreview({
             </span>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            {data?.url ? (
+            {data?.url || data?.sourceUrl ? (
               <button
                 type="button"
                 onClick={openOriginal}
@@ -216,7 +219,7 @@ function PreviewBody({
         <p className="max-w-sm text-sm text-black/55">
           This preview could not load. Try the original.
         </p>
-        <OpenOriginalButton onClick={onOpenOriginal} disabled={!data?.url} />
+        <OpenOriginalButton onClick={onOpenOriginal} disabled={!(data?.url || data?.sourceUrl)} />
       </Centered>
     );
   }

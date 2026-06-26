@@ -264,11 +264,16 @@ export async function addClarityDocumentFromUrl(
         parse_status: "parsed",
         markdown,
         source: "upload",
+        source_url: input,
         created_by: auth.userId,
       })
       .select("id")
       .maybeSingle();
-    if (insErr || !row) return { ok: false, error: insErr?.message ?? "Could not save the page." };
+    if (insErr || !row) {
+      if (insErr?.code === "23505")
+        return { ok: false, error: "That link is already in this investment's data room." };
+      return { ok: false, error: insErr?.message ?? "Could not save the page." };
+    }
     after(() =>
       enrichClarityDocument(row.id).catch((e) => console.error("[clarity] enrich failed:", e)),
     );
@@ -319,12 +324,16 @@ export async function addClarityDocumentFromUrl(
       parse_status: isText ? "parsed" : "parsing",
       markdown: initialMarkdown,
       source: "upload",
+      source_url: input,
       created_by: auth.userId,
     })
     .select("id")
     .maybeSingle();
-  if (insErr || !row)
+  if (insErr || !row) {
+    if (insErr?.code === "23505")
+      return { ok: false, error: "That link is already in this investment's data room." };
     return { ok: false, error: insErr?.message ?? "Could not save the document." };
+  }
 
   if (isText) {
     after(() =>
@@ -344,6 +353,41 @@ export async function addClarityDocumentFromUrl(
 // other rich files go through LlamaParse with a document-type-aware instruction.
 export async function processClarityDocument(documentId: string): Promise<void> {
   const svc = createServiceClient();
+
+  // Mark the parse DEFINITIVELY failed (terminal: LlamaParse error, timeout, or an
+  // unexpected exception). Best-effort + never throws; logs if even this write fails.
+  const markFailed = async (reason: string) => {
+    const { error } = await svc
+      .from("clarity_documents")
+      .update({ parse_status: "failed", error: reason })
+      .eq("id", documentId);
+    if (error) console.error("[clarity] could not mark parse failed:", documentId, error.message);
+  };
+
+  // Save the parsed result. Returns true on success. On a (transient) write failure it
+  // logs and returns false WITHOUT marking failed: the row stays 'parsing', so the cron
+  // stuck-parse sweep (claimStuckParseDocs) re-kicks it rather than losing the document
+  // or falsely reporting it parsed. Enrichment is scheduled only when the save lands.
+  const saveParsed = async (fields: { markdown: string; structured?: Json }): Promise<boolean> => {
+    const { error } = await svc
+      .from("clarity_documents")
+      .update({ parse_status: "parsed", ...fields })
+      .eq("id", documentId);
+    if (error) {
+      console.error(
+        "[clarity] parse save failed (will retry via sweep):",
+        documentId,
+        error.message,
+      );
+      return false;
+    }
+    return true;
+  };
+  const scheduleEnrich = () =>
+    after(() =>
+      enrichClarityDocument(documentId).catch((e) => console.error("[clarity] enrich failed:", e)),
+    );
+
   const { data: doc } = await svc
     .from("clarity_documents")
     .select("id, filename, content_type, storage_path, doc_type")
@@ -358,15 +402,8 @@ export async function processClarityDocument(documentId: string): Promise<void> 
 
     if (strategy === "tabular") {
       const { markdown, structured } = await parseTabularInE2B(bytes, doc.filename ?? "sheet.csv");
-      await svc
-        .from("clarity_documents")
-        .update({ parse_status: "parsed", markdown, structured: structured as unknown as Json })
-        .eq("id", documentId);
-      after(() =>
-        enrichClarityDocument(documentId).catch((e) =>
-          console.error("[clarity] enrich failed:", e),
-        ),
-      );
+      if (await saveParsed({ markdown, structured: structured as unknown as Json }))
+        scheduleEnrich();
       return;
     }
 
@@ -380,35 +417,18 @@ export async function processClarityDocument(documentId: string): Promise<void> 
       const status = await getParseStatus(jobId);
       if (status === "SUCCESS") {
         const md = await getParseMarkdown(jobId);
-        await svc
-          .from("clarity_documents")
-          .update({ parse_status: "parsed", markdown: md })
-          .eq("id", documentId);
-        after(() =>
-          enrichClarityDocument(documentId).catch((e) =>
-            console.error("[clarity] enrich failed:", e),
-          ),
-        );
+        if (await saveParsed({ markdown: md })) scheduleEnrich();
         return;
       }
       if (status === "ERROR" || status === "CANCELED") {
-        await svc
-          .from("clarity_documents")
-          .update({ parse_status: "failed", error: `LlamaParse ${status}` })
-          .eq("id", documentId);
+        await markFailed(`LlamaParse ${status}`);
         return;
       }
       await new Promise((r) => setTimeout(r, 3_000));
     }
-    await svc
-      .from("clarity_documents")
-      .update({ parse_status: "failed", error: "Parsing timed out." })
-      .eq("id", documentId);
+    await markFailed("Parsing timed out.");
   } catch (e) {
-    await svc
-      .from("clarity_documents")
-      .update({ parse_status: "failed", error: e instanceof Error ? e.message : String(e) })
-      .eq("id", documentId);
+    await markFailed(e instanceof Error ? e.message : String(e));
   }
 }
 
@@ -471,7 +491,10 @@ export interface DocumentPreviewData {
   filename: string | null;
   contentType: string | null;
   docType: DocType;
+  /** Signed URL to the stored file (uploads + hosted-file links); null for web pages. */
   url: string | null;
+  /** Original external URL for entries added by URL (links); null for uploads/deck. */
+  sourceUrl: string | null;
   markdown: string | null;
   structured: TabularStructured | null;
 }
@@ -510,6 +533,7 @@ export async function getClarityDocumentPreview(
         contentType: att.content_type,
         docType: "pitch_deck",
         url,
+        sourceUrl: null,
         markdown: att.markdown ?? null,
         structured: null,
       },
@@ -518,7 +542,7 @@ export async function getClarityDocumentPreview(
 
   const { data: doc, error } = await supabase
     .from("clarity_documents")
-    .select("filename, content_type, doc_type, markdown, structured, storage_path")
+    .select("filename, content_type, doc_type, markdown, structured, storage_path, source_url")
     .eq("id", documentId)
     .maybeSingle();
   if (error || !doc) return { ok: false, error: "Document not found." };
@@ -535,6 +559,7 @@ export async function getClarityDocumentPreview(
       contentType: doc.content_type,
       docType: normalizeDocType(doc.doc_type),
       url,
+      sourceUrl: doc.source_url,
       // Spreadsheets render from `structured`; skip the large markdown payload.
       markdown: structured ? null : (doc.markdown ?? null),
       structured,
