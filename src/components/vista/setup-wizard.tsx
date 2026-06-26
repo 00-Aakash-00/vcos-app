@@ -32,6 +32,7 @@ interface SetupWizardProps {
   flows: FlowRow[];
   docs: QcDocumentRow[];
   positions: PositionRow[];
+  pulseCompanies: { id: string; name: string }[];
 }
 
 const STEPS = [
@@ -252,7 +253,15 @@ function SideLetterRow({
   );
 }
 
-export function SetupWizard({ scope, vehicle, roster, flows, docs, positions }: SetupWizardProps) {
+export function SetupWizard({
+  scope,
+  vehicle,
+  roster,
+  flows,
+  docs,
+  positions,
+  pulseCompanies,
+}: SetupWizardProps) {
   const [step, setStep] = useState(() => firstIncomplete(vehicle, roster, flows, docs, positions));
 
   const done: Record<number, boolean> = {
@@ -446,7 +455,11 @@ export function SetupWizard({ scope, vehicle, roster, flows, docs, positions }: 
                   proceeds the quarter's NAV runs on.
                 </p>
                 <div className="mt-6">
-                  <PositionsEditor qcFundId={vehicle.id} positions={positions} />
+                  <PositionsEditor
+                    qcFundId={vehicle.id}
+                    positions={positions}
+                    pulseCompanies={pulseCompanies}
+                  />
                 </div>
                 <div className="mt-8 flex items-center justify-between border-t border-dashed border-black/15 pt-4">
                   <button type="button" onClick={() => setStep(4)} className={ghostBtn}>

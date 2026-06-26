@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SetupWizard } from "@/components/vista/setup-wizard";
 import { getActiveContext } from "@/lib/funds/context";
+import { getPulseCompanies } from "@/lib/pulse/queries";
 import { getDocuments, getFlows, getPositions, getRoster, getVehicle } from "@/lib/quarter/queries";
 
 export const metadata: Metadata = {
@@ -13,14 +14,15 @@ export default async function FundSetupPage() {
   const scope: { kind: "personal" } | { kind: "fund"; fundId: string } =
     context.kind === "fund" ? { kind: "fund", fundId: context.fund.id } : { kind: "personal" };
 
-  const [roster, flows, docs, positions] = vehicle
+  const [roster, flows, docs, positions, pulseCompanies] = vehicle
     ? await Promise.all([
         getRoster(vehicle.id),
         getFlows(vehicle.id),
         getDocuments(vehicle.id),
         getPositions(vehicle.id),
+        getPulseCompanies(),
       ])
-    : [[], [], [], []];
+    : [[], [], [], [], []];
 
   return (
     <SetupWizard
@@ -30,6 +32,7 @@ export default async function FundSetupPage() {
       flows={flows}
       docs={docs}
       positions={positions}
+      pulseCompanies={pulseCompanies}
     />
   );
 }

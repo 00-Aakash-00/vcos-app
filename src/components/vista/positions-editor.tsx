@@ -11,7 +11,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { monoFont } from "@/lib/brand-styles";
-import { addPositionEvent, createPosition } from "@/lib/quarter/actions";
+import { addPositionEvent, createPosition, linkPositionToPulse } from "@/lib/quarter/actions";
 import type { PositionRow } from "@/lib/quarter/queries";
 
 const INPUT =
@@ -94,6 +94,64 @@ function KindSelect({
         {EVENT_KIND_OPTIONS.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
+          </option>
+        ))}
+      </select>
+      <ChevronDown
+        size={12}
+        strokeWidth={1.5}
+        aria-hidden="true"
+        className="-translate-y-1/2 pointer-events-none absolute top-1/2 right-2 text-black/40"
+      />
+    </div>
+  );
+}
+
+// The manual deal-identity seam: link a position to a Pulse company so the pack
+// can cite its live metrics. A MANUAL picker, never a classifier. Empty value
+// unlinks. Renders nothing when there are no Pulse companies in scope.
+function PulseLinkSelect({
+  position,
+  pulseCompanies,
+}: {
+  position: PositionRow;
+  pulseCompanies: { id: string; name: string }[];
+}) {
+  const router = useRouter();
+  const [pending, setPending] = useState(false);
+
+  if (pulseCompanies.length === 0) return null;
+
+  async function onChange(value: string) {
+    if (pending) return;
+    setPending(true);
+    try {
+      const result = await linkPositionToPulse(position.id, value || null);
+      if (result.ok) {
+        toast(value ? "Linked." : "Unlinked.");
+        router.refresh();
+      } else {
+        toast.error(result.error);
+      }
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <div className="relative">
+      <select
+        aria-label="Link to Pulse company"
+        value={position.pulseCompanyId ?? ""}
+        disabled={pending}
+        onChange={(e) => onChange(e.target.value)}
+        className="h-7 w-44 appearance-none border border-dashed border-black/25 bg-transparent pr-7 pl-2 text-xs text-black outline-none transition-colors focus:border-black/40 disabled:opacity-50"
+        style={monoFont}
+      >
+        <option value="">Link Pulse company</option>
+        {pulseCompanies.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.name}
           </option>
         ))}
       </select>
@@ -219,12 +277,18 @@ function EventForm({ positionId, onClose }: { positionId: string; onClose: () =>
 
 // One position: name / security / status, its facts rail, and a compact
 // add-event affordance that expands in place.
-function PositionItem({ position }: { position: PositionRow }) {
+function PositionItem({
+  position,
+  pulseCompanies,
+}: {
+  position: PositionRow;
+  pulseCompanies: { id: string; name: string }[];
+}) {
   const [open, setOpen] = useState(false);
   return (
     <div className="flex flex-col gap-2.5 border-b border-dashed border-black/15 px-4 py-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1.5">
-        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1.5">
           <span className="font-medium text-black text-sm">{position.name}</span>
           {position.security ? (
             <span className="text-[11px] text-black/45" style={monoFont}>
@@ -234,6 +298,7 @@ function PositionItem({ position }: { position: PositionRow }) {
           <span className="text-[10px] text-black/40 uppercase tracking-[0.15em]" style={monoFont}>
             {STATUS_LABELS[position.status]}
           </span>
+          <PulseLinkSelect position={position} pulseCompanies={pulseCompanies} />
         </div>
         {!open ? (
           <button
@@ -257,9 +322,11 @@ function PositionItem({ position }: { position: PositionRow }) {
 export function PositionsEditor({
   qcFundId,
   positions,
+  pulseCompanies,
 }: {
   qcFundId: string;
   positions: PositionRow[];
+  pulseCompanies: { id: string; name: string }[];
 }) {
   const router = useRouter();
   const [name, setName] = useState("");
@@ -313,7 +380,7 @@ export function PositionsEditor({
     <div className="overflow-x-auto border border-dashed border-black/25 bg-background">
       <div className="min-w-[640px]">
         {positions.map((p) => (
-          <PositionItem key={p.id} position={p} />
+          <PositionItem key={p.id} position={p} pulseCompanies={pulseCompanies} />
         ))}
 
         {positions.length === 0 ? (

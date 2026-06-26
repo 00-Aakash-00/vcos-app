@@ -284,6 +284,16 @@ export async function getUpdatesAddress(): Promise<string | null> {
   return `${localpart}@${domain}`;
 }
 
+// The scope's Pulse companies, for the Vista position-to-Pulse link picker.
+export async function getPulseCompanies(): Promise<{ id: string; name: string }[]> {
+  const supabase = await createClient();
+  const scope = await activeScope();
+  let query = supabase.from("pulse_companies").select("id, name").order("name");
+  query = scope.fundId ? query.eq("fund_id", scope.fundId) : query.is("fund_id", null);
+  const { data } = await query;
+  return (data ?? []).map((c) => ({ id: c.id, name: c.name }));
+}
+
 // ---- per-company workspace -------------------------------------------------------------
 
 export interface LedgerCellView {
