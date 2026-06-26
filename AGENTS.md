@@ -54,6 +54,14 @@ app is the **Locked Brand Reference** below.
 - Require zero context switching from the user.
 - Fix failing CI tests without being told how.
 
+## Skills
+
+These skills encode how non-trivial work gets built, hardened, and styled here. Use them deliberately; copy and image-generation skills (`page-cro`, `copywriting`, Higgsfield) are referenced in their own domain sections below.
+
+- **`closed-loop-orchestration`** — reach for it before writing code past a trivial one-liner (a feature, refactor, migration, bug hunt, audit, eval or prompt tuning), when fanning work out to subagents, or when you must independently verify a result or finding before trusting it. Stand up a legality gate (`pnpm build` + `pnpm check`) and a reward (tests, evals, or a browser run), then drive implement → gate → reward → refine until green, and finally re-run the gate and reward yourself to verify (verify with something other than what produced the work). Skip it only for a one-line fix, a config tweak, or a plain question.
+- **`adversarial-workflow-loop`** — harden, don't build: use it AFTER `closed-loop-orchestration` has a non-trivial change green, before calling it done. Break it by logic and limits (not security): a code-logic adversary fan-out over the complete logic, plus your own hands-on browser pass. For LLM output you are the judge (LLM-as-judge), and never gauge an LLM feature's correctness with a keyword or semantic-similarity test, judge it or pin the grounded part deterministically (quality over cost, per Karpathy). Fix every confirmed flaw (or explicitly accept it as out-of-scope), then re-run until two consecutive rounds find no new blocking flaw.
+- **`frontend-design` + `emil-design-eng` (Emil Kowalski)** — load BOTH before ANY UI change: a component, page, layout, animation, or anything a user sees or interacts with, however small. The one-line-fix skip above does NOT apply here; even a single-line visual or interaction change loads both. They govern craft and interaction polish (the **Locked Brand Reference** below still wins). Browser-verify per Quality Gates Before Shipping.
+
 ## Task Management
 
 1. **Plan First:** Write plan to `tasks/todo.md` with checkable items.
@@ -332,4 +340,4 @@ Before merging any change to `src/`:
 2. `pnpm check` (biome) is clean.
 3. No em dashes (`—`) in visible copy. Run `grep -rn "—" src` and confirm zero matches in JSX/strings.
 4. No glow / drop-shadow / glassmorphism / AI-generic gradient on any surface (Locked Brand Reference).
-5. Dev server visually verified on at least one desktop viewport (1440 × 900).
+5. Dev server visually verified at 1440 × 900, and at 390px when the layout changes.
