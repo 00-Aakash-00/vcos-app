@@ -18,7 +18,12 @@ import { WORKSTREAMS, type Workstream } from "./workstreams";
 // Run workstreams in parallel; the paid Groq tier (250k TPM) handles it, and the
 // AI SDK + withGroqRetry recover any 429s with backoff.
 const CONCURRENCY = 5;
-const STUCK_AFTER_MS = 10 * 60 * 1000;
+// Must exceed the cron route's maxDuration (800s) so a run that is still legitimately
+// executing is never treated as stuck and reclaimed mid-flight by the minutely sweep
+// (which would double-run the workstreams, burning Groq/E2B budget). A genuinely
+// crashed invocation can run no longer than maxDuration, so it is always reclaimed
+// once it passes this window.
+const STUCK_AFTER_MS = 20 * 60 * 1000;
 
 type Svc = SupabaseClient<Database>;
 
