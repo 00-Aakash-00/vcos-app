@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { InvestmentView } from "@/components/clarity/investment/investment-view";
+import { WorkspaceSkeleton } from "@/components/dashboard/skeletons";
 import { getDdProgress } from "@/lib/clarity/dd/queries";
 import { getGeneratedDocuments } from "@/lib/clarity/docgen/queries";
 import { getClarityDocuments } from "@/lib/clarity/documents/queries";
@@ -14,7 +16,15 @@ export const metadata: Metadata = {
   description: "Due diligence workspace.",
 };
 
-export default async function InvestmentPage({ params }: { params: Promise<{ id: string }> }) {
+export default function InvestmentPage({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <Suspense fallback={<WorkspaceSkeleton />}>
+      <InvestmentContent params={params} />
+    </Suspense>
+  );
+}
+
+async function InvestmentContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const deal = await getDiligenceDeal(id);
   if (!deal) notFound();

@@ -12,6 +12,10 @@ export const metadata: Metadata = {
   description: "Accept your invitation to a VCOS fund.",
 };
 
+// Public one-off accept page: a blocking navigation is fine (instant nav isn't
+// meaningful here), so opt out of the instant-navigation requirement.
+export const instant = false;
+
 const PRIMARY_LINK =
   "inline-flex h-11 w-full items-center justify-center gap-2 rounded-md bg-black px-5 text-sm font-medium text-white transition-colors hover:bg-gray-800";
 const SECONDARY_LINK =

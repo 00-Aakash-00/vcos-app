@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { WorkspaceSkeleton } from "@/components/dashboard/skeletons";
 import { FundSettings } from "@/components/settings/fund-settings";
 import { PersonalSettings } from "@/components/settings/personal-settings";
 import { getCurrentUser, getMyProfile } from "@/lib/auth/queries";
@@ -14,7 +16,15 @@ export const metadata: Metadata = {
   description: "Manage your account and funds.",
 };
 
-export default async function SettingsPage() {
+export default function SettingsPage() {
+  return (
+    <Suspense fallback={<WorkspaceSkeleton />}>
+      <SettingsContent />
+    </Suspense>
+  );
+}
+
+async function SettingsContent() {
   const { context, memberships } = await getActiveContext();
 
   const apiKeys = await listApiKeys();

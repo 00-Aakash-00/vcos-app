@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { WorkspaceSkeleton } from "@/components/dashboard/skeletons";
 import { LpRosterEditor } from "@/components/vista/lp-roster-editor";
 import { monoFont, serifFont } from "@/lib/brand-styles";
 import { getRoster, getVehicle } from "@/lib/quarter/queries";
@@ -9,7 +11,15 @@ export const metadata: Metadata = {
   description: "The LP roster, current.",
 };
 
-export default async function VistaLpsPage() {
+export default function VistaLpsPage() {
+  return (
+    <Suspense fallback={<WorkspaceSkeleton />}>
+      <VistaLpsContent />
+    </Suspense>
+  );
+}
+
+async function VistaLpsContent() {
   const vehicle = await getVehicle();
   if (!vehicle) redirect("/vista");
 

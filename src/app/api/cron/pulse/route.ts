@@ -9,8 +9,6 @@ import { claimAndExtract, processPendingPulse } from "@/lib/pulse/orchestrate";
 //   POST { updateId } — immediate extraction kick (assignment, re-try).
 //   POST { pulseCompanyId } — immediate recompute kick (a confirm changed the
 //          ledger). Long work runs in after() with this route's full budget.
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
 export const maxDuration = 800;
 
 function authorized(req: Request): boolean {

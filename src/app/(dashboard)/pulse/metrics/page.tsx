@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { TableSkeleton } from "@/components/dashboard/skeletons";
 import { MetricsCard } from "@/components/pulse/metrics-card";
 import { getActiveContext } from "@/lib/funds/context";
 import { buildDictionary, type CustomMetricRow } from "@/lib/pulse/dictionary";
@@ -10,7 +12,15 @@ export const metadata: Metadata = {
   description: "The metric list Pulse records against.",
 };
 
-export default async function PulseMetricsPage() {
+export default function PulseMetricsPage() {
+  return (
+    <Suspense fallback={<TableSkeleton />}>
+      <PulseMetricsContent />
+    </Suspense>
+  );
+}
+
+async function PulseMetricsContent() {
   const supabase = await createClient();
   const { context } = await getActiveContext();
 

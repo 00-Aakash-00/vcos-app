@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { WorkspaceSkeleton } from "@/components/dashboard/skeletons";
 import { SetupWizard } from "@/components/vista/setup-wizard";
 import { getActiveContext } from "@/lib/funds/context";
 import { getPulseCompanies } from "@/lib/pulse/queries";
@@ -9,7 +11,15 @@ export const metadata: Metadata = {
   description: "One sitting. Then the quarter runs on the record.",
 };
 
-export default async function FundSetupPage() {
+export default function FundSetupPage() {
+  return (
+    <Suspense fallback={<WorkspaceSkeleton />}>
+      <FundSetupContent />
+    </Suspense>
+  );
+}
+
+async function FundSetupContent() {
   const [{ context }, vehicle] = await Promise.all([getActiveContext(), getVehicle()]);
   const scope: { kind: "personal" } | { kind: "fund"; fundId: string } =
     context.kind === "fund" ? { kind: "fund", fundId: context.fund.id } : { kind: "personal" };

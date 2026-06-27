@@ -7,8 +7,6 @@ import { pollTermSheetParses, processPendingTermsRuns, runTermsRun } from "@/lib
 //   POST { runId } — kick a specific run (immediate start hook from actions).
 // Long runs execute in after() so the request returns fast and the run gets the
 // handler's full maxDuration budget.
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
 export const maxDuration = 800;
 
 function authorized(req: Request): boolean {

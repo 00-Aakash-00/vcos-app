@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { WorkspaceSkeleton } from "@/components/dashboard/skeletons";
 import { QuarterBoard } from "@/components/vista/quarter-board";
 import { VistaColdStart } from "@/components/vista/vista-cold-start";
 import { latestCompletedQuarterEnd } from "@/lib/quarter/period";
@@ -9,7 +11,15 @@ export const metadata: Metadata = {
   description: "The quarter, closed. LPs included.",
 };
 
-export default async function VistaPage() {
+export default function VistaPage() {
+  return (
+    <Suspense fallback={<WorkspaceSkeleton />}>
+      <VistaContent />
+    </Suspense>
+  );
+}
+
+async function VistaContent() {
   const vehicle = await getVehicle();
 
   if (!vehicle) {

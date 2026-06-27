@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { WorkspaceSkeleton } from "@/components/dashboard/skeletons";
 import { RegisterPanel } from "@/components/vista/register-panel";
 import { RegisterQueue } from "@/components/vista/register-queue";
 import { monoFont, serifFont } from "@/lib/brand-styles";
@@ -18,7 +20,15 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
   );
 }
 
-export default async function VistaRegisterPage() {
+export default function VistaRegisterPage() {
+  return (
+    <Suspense fallback={<WorkspaceSkeleton />}>
+      <VistaRegisterContent />
+    </Suspense>
+  );
+}
+
+async function VistaRegisterContent() {
   const vehicle = await getVehicle();
   if (!vehicle) redirect("/vista");
 

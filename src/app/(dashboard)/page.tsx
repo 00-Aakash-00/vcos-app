@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { TableSkeleton } from "@/components/dashboard/skeletons";
 import type { AssignableMember } from "@/components/flow/fit-panel";
 import { InboundView } from "@/components/flow/inbound-view";
 import { usableThesis } from "@/lib/flow/score/run";
@@ -12,7 +14,15 @@ export const metadata: Metadata = {
   description: "Inbound pitches, scored and routed.",
 };
 
-export default async function FlowPage() {
+export default function FlowPage() {
+  return (
+    <Suspense fallback={<TableSkeleton />}>
+      <FlowContent />
+    </Suspense>
+  );
+}
+
+async function FlowContent() {
   const [{ context }, deals] = await Promise.all([getActiveContext(), getInboundDeals()]);
 
   // Does the active scope have a thesis the scorer can use? Drives the ranked

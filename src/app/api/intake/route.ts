@@ -7,8 +7,6 @@ import { createIntake } from "@/lib/inbound/intake";
 // (or a direct API call) using an API key. Excluded from the auth proxy; CORS-open
 // because it's key-authenticated, not cookie-authenticated. Node runtime: handles
 // multipart uploads.
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",

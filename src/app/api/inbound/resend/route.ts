@@ -7,8 +7,6 @@ import { createServiceClient } from "@/lib/supabase/service";
 // Public endpoint — Resend posts every inbound email here (catch-all on the
 // domain). It is excluded from the auth proxy (see src/proxy.ts) and verifies
 // its own Svix signature. Node runtime: needs the raw body + crypto verify.
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
 
 export async function POST(req: Request): Promise<Response> {
   // 1. Raw body FIRST — JSON-parsing before verify would break the HMAC.

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { Suspense } from "react";
+import { WorkspaceSkeleton } from "@/components/dashboard/skeletons";
 import { AssembleBar } from "@/components/vista/assemble-bar";
 import { MarksTable } from "@/components/vista/marks-table";
 import { PackReview } from "@/components/vista/pack-review";
@@ -20,7 +22,15 @@ export async function generateMetadata({
   return { title: periodEnd ? quarterLabel(periodEnd) : "Vista" };
 }
 
-export default async function QuarterPage({ params }: { params: Promise<{ quarter: string }> }) {
+export default function QuarterPage({ params }: { params: Promise<{ quarter: string }> }) {
+  return (
+    <Suspense fallback={<WorkspaceSkeleton />}>
+      <QuarterContent params={params} />
+    </Suspense>
+  );
+}
+
+async function QuarterContent({ params }: { params: Promise<{ quarter: string }> }) {
   const { quarter } = await params;
   const periodEnd = slugToQuarterEnd(quarter);
   if (!periodEnd) notFound();

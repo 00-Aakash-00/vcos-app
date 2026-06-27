@@ -6,6 +6,10 @@ export const metadata: Metadata = {
   description: "Create your VCOS account.",
 };
 
+// Public auth form: a blocking navigation is fine here (we want the form, not a
+// streamed shell), so opt out of the instant-navigation requirement.
+export const instant = false;
+
 export default async function SignupPage({
   searchParams,
 }: {
