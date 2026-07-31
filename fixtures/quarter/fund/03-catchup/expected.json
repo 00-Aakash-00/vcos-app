@@ -1,0 +1,460 @@
+{
+  "checkpoints": [
+    {
+      "fundDir": "03-catchup",
+      "periodEnd": "2025-03-31",
+      "catchUpPct": 100,
+      "fund": {
+        "paidIn": 7000000,
+        "distributions": 0,
+        "distributionsRecallable": 0,
+        "feeCum": 239868.49,
+        "feeQuarter": 47342.47,
+        "carryAccrual": 73655.01,
+        "portfolioPnl": 750000,
+        "nav": 7436476.49,
+        "dpi": 0,
+        "tvpi": 1.0624,
+        "rvpi": 1.0624,
+        "netIrrPct": 8
+      },
+      "perLp": [
+        {
+          "name": "Windrow Endowment Trust",
+          "contributions": 3360000,
+          "distributions": 0,
+          "feesCum": 119934.25,
+          "carryAllocated": 36827.51,
+          "ending": 3563238.25
+        },
+        {
+          "name": "Calder Bay Foundation",
+          "contributions": 1680000,
+          "distributions": 0,
+          "feesCum": 59967.12,
+          "carryAllocated": 18413.75,
+          "ending": 1781619.12
+        },
+        {
+          "name": "Ostberg Family Office",
+          "contributions": 1680000,
+          "distributions": 0,
+          "feesCum": 59967.12,
+          "carryAllocated": 18413.75,
+          "ending": 1781619.12
+        },
+        {
+          "name": "SCV Principals, LLC",
+          "contributions": 280000,
+          "distributions": 0,
+          "feesCum": 0,
+          "carryAllocated": 0,
+          "ending": 310000
+        }
+      ],
+      "perPosition": [
+        {
+          "name": "Halyard Systems, Inc.",
+          "cost": 2000000,
+          "realized": 0,
+          "fmv": 2400000,
+          "moic": 1.2
+        },
+        {
+          "name": "Pentwater Labs, Inc.",
+          "cost": 2500000,
+          "realized": 0,
+          "fmv": 2800000,
+          "moic": 1.12
+        },
+        {
+          "name": "Grayling Metrology, Inc.",
+          "cost": 1500000,
+          "realized": 0,
+          "fmv": 1550000,
+          "moic": 1.0333
+        }
+      ]
+    },
+    {
+      "fundDir": "03-catchup",
+      "periodEnd": "2025-03-31",
+      "catchUpPct": 80,
+      "fund": {
+        "paidIn": 7000000,
+        "distributions": 0,
+        "distributionsRecallable": 0,
+        "feeCum": 239868.49,
+        "feeQuarter": 47342.47,
+        "carryAccrual": 58924.01,
+        "portfolioPnl": 750000,
+        "nav": 7451207.5,
+        "dpi": 0,
+        "tvpi": 1.0645,
+        "rvpi": 1.0645,
+        "netIrrPct": 8.27
+      },
+      "perLp": [
+        {
+          "name": "Windrow Endowment Trust",
+          "contributions": 3360000,
+          "distributions": 0,
+          "feesCum": 119934.25,
+          "carryAllocated": 29462.01,
+          "ending": 3570603.75
+        },
+        {
+          "name": "Calder Bay Foundation",
+          "contributions": 1680000,
+          "distributions": 0,
+          "feesCum": 59967.12,
+          "carryAllocated": 14731,
+          "ending": 1785301.87
+        },
+        {
+          "name": "Ostberg Family Office",
+          "contributions": 1680000,
+          "distributions": 0,
+          "feesCum": 59967.12,
+          "carryAllocated": 14731,
+          "ending": 1785301.87
+        },
+        {
+          "name": "SCV Principals, LLC",
+          "contributions": 280000,
+          "distributions": 0,
+          "feesCum": 0,
+          "carryAllocated": 0,
+          "ending": 310000
+        }
+      ],
+      "perPosition": [
+        {
+          "name": "Halyard Systems, Inc.",
+          "cost": 2000000,
+          "realized": 0,
+          "fmv": 2400000,
+          "moic": 1.2
+        },
+        {
+          "name": "Pentwater Labs, Inc.",
+          "cost": 2500000,
+          "realized": 0,
+          "fmv": 2800000,
+          "moic": 1.12
+        },
+        {
+          "name": "Grayling Metrology, Inc.",
+          "cost": 1500000,
+          "realized": 0,
+          "fmv": 1550000,
+          "moic": 1.0333
+        }
+      ]
+    },
+    {
+      "fundDir": "03-catchup",
+      "periodEnd": "2025-09-30",
+      "catchUpPct": 100,
+      "fund": {
+        "paidIn": 7000000,
+        "distributions": 3000000,
+        "distributionsRecallable": 0,
+        "feeCum": 336131.51,
+        "feeQuarter": 48394.52,
+        "carryAccrual": 172773.7,
+        "portfolioPnl": 1200000,
+        "nav": 4691094.79,
+        "dpi": 0.4286,
+        "tvpi": 1.0987,
+        "rvpi": 0.6702,
+        "netIrrPct": 8.24
+      },
+      "perLp": [
+        {
+          "name": "Windrow Endowment Trust",
+          "contributions": 3360000,
+          "distributions": 1440000,
+          "feesCum": 168065.75,
+          "carryAllocated": 86386.85,
+          "ending": 2241547.4
+        },
+        {
+          "name": "Calder Bay Foundation",
+          "contributions": 1680000,
+          "distributions": 720000,
+          "feesCum": 84032.88,
+          "carryAllocated": 43193.42,
+          "ending": 1120773.7
+        },
+        {
+          "name": "Ostberg Family Office",
+          "contributions": 1680000,
+          "distributions": 720000,
+          "feesCum": 84032.88,
+          "carryAllocated": 43193.42,
+          "ending": 1120773.7
+        },
+        {
+          "name": "SCV Principals, LLC",
+          "contributions": 280000,
+          "distributions": 120000,
+          "feesCum": 0,
+          "carryAllocated": 0,
+          "ending": 208000
+        }
+      ],
+      "perPosition": [
+        {
+          "name": "Halyard Systems, Inc.",
+          "cost": 0,
+          "realized": 3000000,
+          "fmv": 0,
+          "moic": 1.5
+        },
+        {
+          "name": "Pentwater Labs, Inc.",
+          "cost": 2500000,
+          "realized": 0,
+          "fmv": 2700000,
+          "moic": 1.08
+        },
+        {
+          "name": "Grayling Metrology, Inc.",
+          "cost": 1500000,
+          "realized": 0,
+          "fmv": 1500000,
+          "moic": 1
+        }
+      ]
+    },
+    {
+      "fundDir": "03-catchup",
+      "periodEnd": "2025-09-30",
+      "catchUpPct": 80,
+      "fund": {
+        "paidIn": 7000000,
+        "distributions": 3000000,
+        "distributionsRecallable": 0,
+        "feeCum": 336131.51,
+        "feeQuarter": 48394.52,
+        "carryAccrual": 154883.15,
+        "portfolioPnl": 1200000,
+        "nav": 4708985.34,
+        "dpi": 0.4286,
+        "tvpi": 1.1013,
+        "rvpi": 0.6727,
+        "netIrrPct": 8.45
+      },
+      "perLp": [
+        {
+          "name": "Windrow Endowment Trust",
+          "contributions": 3360000,
+          "distributions": 1440000,
+          "feesCum": 168065.75,
+          "carryAllocated": 77441.58,
+          "ending": 2250492.67
+        },
+        {
+          "name": "Calder Bay Foundation",
+          "contributions": 1680000,
+          "distributions": 720000,
+          "feesCum": 84032.88,
+          "carryAllocated": 38720.79,
+          "ending": 1125246.34
+        },
+        {
+          "name": "Ostberg Family Office",
+          "contributions": 1680000,
+          "distributions": 720000,
+          "feesCum": 84032.88,
+          "carryAllocated": 38720.79,
+          "ending": 1125246.34
+        },
+        {
+          "name": "SCV Principals, LLC",
+          "contributions": 280000,
+          "distributions": 120000,
+          "feesCum": 0,
+          "carryAllocated": 0,
+          "ending": 208000
+        }
+      ],
+      "perPosition": [
+        {
+          "name": "Halyard Systems, Inc.",
+          "cost": 0,
+          "realized": 3000000,
+          "fmv": 0,
+          "moic": 1.5
+        },
+        {
+          "name": "Pentwater Labs, Inc.",
+          "cost": 2500000,
+          "realized": 0,
+          "fmv": 2700000,
+          "moic": 1.08
+        },
+        {
+          "name": "Grayling Metrology, Inc.",
+          "cost": 1500000,
+          "realized": 0,
+          "fmv": 1500000,
+          "moic": 1
+        }
+      ]
+    },
+    {
+      "fundDir": "03-catchup",
+      "periodEnd": "2025-12-31",
+      "catchUpPct": 100,
+      "fund": {
+        "paidIn": 7000000,
+        "distributions": 3000000,
+        "distributionsRecallable": 0,
+        "feeCum": 384526.03,
+        "feeQuarter": 48394.52,
+        "carryAccrual": 523094.79,
+        "portfolioPnl": 3000000,
+        "nav": 6092379.18,
+        "dpi": 0.4286,
+        "tvpi": 1.2989,
+        "rvpi": 0.8703,
+        "netIrrPct": 20.91
+      },
+      "perLp": [
+        {
+          "name": "Windrow Endowment Trust",
+          "contributions": 3360000,
+          "distributions": 1440000,
+          "feesCum": 192263.01,
+          "carryAllocated": 261547.4,
+          "ending": 2906189.59
+        },
+        {
+          "name": "Calder Bay Foundation",
+          "contributions": 1680000,
+          "distributions": 720000,
+          "feesCum": 96131.51,
+          "carryAllocated": 130773.7,
+          "ending": 1453094.79
+        },
+        {
+          "name": "Ostberg Family Office",
+          "contributions": 1680000,
+          "distributions": 720000,
+          "feesCum": 96131.51,
+          "carryAllocated": 130773.7,
+          "ending": 1453094.79
+        },
+        {
+          "name": "SCV Principals, LLC",
+          "contributions": 280000,
+          "distributions": 120000,
+          "feesCum": 0,
+          "carryAllocated": 0,
+          "ending": 280000
+        }
+      ],
+      "perPosition": [
+        {
+          "name": "Halyard Systems, Inc.",
+          "cost": 0,
+          "realized": 3000000,
+          "fmv": 0,
+          "moic": 1.5
+        },
+        {
+          "name": "Pentwater Labs, Inc.",
+          "cost": 2500000,
+          "realized": 0,
+          "fmv": 4500000,
+          "moic": 1.8
+        },
+        {
+          "name": "Grayling Metrology, Inc.",
+          "cost": 1500000,
+          "realized": 0,
+          "fmv": 1500000,
+          "moic": 1
+        }
+      ]
+    },
+    {
+      "fundDir": "03-catchup",
+      "periodEnd": "2025-12-31",
+      "catchUpPct": 80,
+      "fund": {
+        "paidIn": 7000000,
+        "distributions": 3000000,
+        "distributionsRecallable": 0,
+        "feeCum": 384526.03,
+        "feeQuarter": 48394.52,
+        "carryAccrual": 523094.79,
+        "portfolioPnl": 3000000,
+        "nav": 6092379.18,
+        "dpi": 0.4286,
+        "tvpi": 1.2989,
+        "rvpi": 0.8703,
+        "netIrrPct": 20.91
+      },
+      "perLp": [
+        {
+          "name": "Windrow Endowment Trust",
+          "contributions": 3360000,
+          "distributions": 1440000,
+          "feesCum": 192263.01,
+          "carryAllocated": 261547.4,
+          "ending": 2906189.59
+        },
+        {
+          "name": "Calder Bay Foundation",
+          "contributions": 1680000,
+          "distributions": 720000,
+          "feesCum": 96131.51,
+          "carryAllocated": 130773.7,
+          "ending": 1453094.79
+        },
+        {
+          "name": "Ostberg Family Office",
+          "contributions": 1680000,
+          "distributions": 720000,
+          "feesCum": 96131.51,
+          "carryAllocated": 130773.7,
+          "ending": 1453094.79
+        },
+        {
+          "name": "SCV Principals, LLC",
+          "contributions": 280000,
+          "distributions": 120000,
+          "feesCum": 0,
+          "carryAllocated": 0,
+          "ending": 280000
+        }
+      ],
+      "perPosition": [
+        {
+          "name": "Halyard Systems, Inc.",
+          "cost": 0,
+          "realized": 3000000,
+          "fmv": 0,
+          "moic": 1.5
+        },
+        {
+          "name": "Pentwater Labs, Inc.",
+          "cost": 2500000,
+          "realized": 0,
+          "fmv": 4500000,
+          "moic": 1.8
+        },
+        {
+          "name": "Grayling Metrology, Inc.",
+          "cost": 1500000,
+          "realized": 0,
+          "fmv": 1500000,
+          "moic": 1
+        }
+      ]
+    }
+  ]
+}

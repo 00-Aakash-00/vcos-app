@@ -1,0 +1,21 @@
+{
+  "fundId": "03-catchup",
+  "name": "Sable Creek Ventures I, L.P.",
+  "manager": "Sable Creek Capital Management, LLC",
+  "generalPartner": "Sable Creek GP I, LLC",
+  "currency": "USD",
+  "first_close_date": "2024-01-01",
+  "investment_period_end": "2028-12-31",
+  "committedTotalUsd": 10000000,
+  "terms": {
+    "mgmtFeePct": 2.0,
+    "basis": "committed",
+    "stepDown": null,
+    "carryPct": 20,
+    "hurdlePct": 8,
+    "compounding": "annual",
+    "waterfall": "european",
+    "catchUp": "100",
+    "recyclingCapPct": null
+  }
+}

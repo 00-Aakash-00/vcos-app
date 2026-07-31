@@ -1,0 +1,27 @@
+[
+  {
+    "positionId": "pos-01",
+    "name": "Halyard Systems, Inc.",
+    "status": "exited",
+    "events": [
+      { "kind": "investment", "amountUsd": 2000000, "costRelievedUsd": null, "date": "2024-02-20" },
+      { "kind": "proceeds", "amountUsd": 3000000, "costRelievedUsd": 2000000, "date": "2025-06-15" }
+    ]
+  },
+  {
+    "positionId": "pos-02",
+    "name": "Pentwater Labs, Inc.",
+    "status": "active",
+    "events": [
+      { "kind": "investment", "amountUsd": 2500000, "costRelievedUsd": null, "date": "2024-05-10" }
+    ]
+  },
+  {
+    "positionId": "pos-03",
+    "name": "Grayling Metrology, Inc.",
+    "status": "active",
+    "events": [
+      { "kind": "investment", "amountUsd": 1500000, "costRelievedUsd": null, "date": "2024-09-18" }
+    ]
+  }
+]

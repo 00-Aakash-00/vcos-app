@@ -2,7 +2,8 @@
 // hand-computed golden funds (fixtures/quarter/fund/*): per-LP capital
 // accounts to the cent, fees across the step-down boundary, the fee-break
 // LP, the carry-exempt GP commit, the recallable distribution, hurdle carry,
-// XIRR + the numpy-financial cross-check, and every named identity check.
+// the GP catch-up (100% and partial), XIRR + the numpy-financial cross-check,
+// and every named identity check.
 // Run: `pnpm dlx tsx scripts/quarter-math-check.mts`.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -86,7 +87,7 @@ function loadFund(dir: string) {
   return { fund, lps, positions, marks, flows, expected };
 }
 
-function buildInput(f: ReturnType<typeof loadFund>, periodEnd: string) {
+function buildInput(f: ReturnType<typeof loadFund>, periodEnd: string, catchUpPct?: number) {
   const byName = new Map(f.lps.map((l) => [l.name, l.lpId]));
   const t = f.fund.terms;
   return {
@@ -110,7 +111,9 @@ function buildInput(f: ReturnType<typeof loadFund>, periodEnd: string) {
         hurdlePct: t.hurdlePct ?? null,
         compounding: (t.compounding === "none" ? "none" : "annual") as "annual" | "none",
         waterfall: "european" as const,
-        catchUpPct: t.catchUp && t.catchUp !== "none" ? Number(t.catchUp) : null,
+        // 03-catchup re-runs one ledger under both catch-up rates, so a
+        // checkpoint may override the fund's own term.
+        catchUpPct: catchUpPct ?? (t.catchUp && t.catchUp !== "none" ? Number(t.catchUp) : null),
       },
       recyclingCapPct: t.recyclingCapPct ?? null,
     },
@@ -147,12 +150,13 @@ async function checkFund(dir: string) {
   const f = loadFund(dir);
   for (const cp of f.expected.checkpoints as {
     periodEnd: string;
+    catchUpPct?: number;
     fund: Record<string, number>;
     perLp: Record<string, number | string>[];
     perPosition: Record<string, number | string>[];
   }[]) {
-    const label = `${dir}@${cp.periodEnd}`;
-    const out = await runFundMath(buildInput(f, cp.periodEnd));
+    const label = `${dir}@${cp.periodEnd}${cp.catchUpPct ? ` catch-up ${cp.catchUpPct}%` : ""}`;
+    const out = await runFundMath(buildInput(f, cp.periodEnd, cp.catchUpPct));
 
     for (const [k, tol] of [
       ["paidIn", TOL_USD],
@@ -261,6 +265,7 @@ async function checkFund(dir: string) {
 
 await checkFund("01-meridian");
 await checkFund("02-mini");
+await checkFund("03-catchup");
 
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail > 0) process.exit(1);

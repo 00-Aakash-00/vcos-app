@@ -1,0 +1,17 @@
+lp_name,kind,amount_usd,flow_date,call_number,memo
+Windrow Endowment Trust,call,1440000,2024-01-15,1,Drawdown Notice No. 1
+Calder Bay Foundation,call,720000,2024-01-15,1,Drawdown Notice No. 1
+Ostberg Family Office,call,720000,2024-01-15,1,Drawdown Notice No. 1
+"SCV Principals, LLC",call,120000,2024-01-15,1,Drawdown Notice No. 1
+Windrow Endowment Trust,call,960000,2024-07-15,2,Drawdown Notice No. 2
+Calder Bay Foundation,call,480000,2024-07-15,2,Drawdown Notice No. 2
+Ostberg Family Office,call,480000,2024-07-15,2,Drawdown Notice No. 2
+"SCV Principals, LLC",call,80000,2024-07-15,2,Drawdown Notice No. 2
+Windrow Endowment Trust,call,960000,2025-01-15,3,Drawdown Notice No. 3
+Calder Bay Foundation,call,480000,2025-01-15,3,Drawdown Notice No. 3
+Ostberg Family Office,call,480000,2025-01-15,3,Drawdown Notice No. 3
+"SCV Principals, LLC",call,80000,2025-01-15,3,Drawdown Notice No. 3
+Windrow Endowment Trust,distribution,1440000,2025-06-30,,Halyard Systems exit proceeds
+Calder Bay Foundation,distribution,720000,2025-06-30,,Halyard Systems exit proceeds
+Ostberg Family Office,distribution,720000,2025-06-30,,Halyard Systems exit proceeds
+"SCV Principals, LLC",distribution,120000,2025-06-30,,Halyard Systems exit proceeds
