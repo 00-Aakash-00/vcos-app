@@ -463,6 +463,19 @@ export async function promoteToQuarterClose(profileId: string): Promise<ActionRe
     return { ok: false, error: "Set up your fund in Vista first, then add this deal." };
   }
 
+  const gate = await vehicleWriteGate(vehicle.id);
+  if (gate.error !== null) return { ok: false, error: gate.error };
+
+  // Scope discipline, same rule as linkPositionToPulse: a pack may only cite a
+  // deal from the SAME scope as the vehicle. The profile above is read under RLS,
+  // which admits the caller's personal deals and every fund they belong to, so
+  // without this check a partner could promote a personal or other-fund deal into
+  // this fund's positions, where tear sheets and the LP letter would then cite it.
+  const sameScope = gate.fundId ? profile.fund_id === gate.fundId : profile.fund_id === null;
+  if (!sameScope) {
+    return { ok: false, error: "That deal belongs to a different workspace." };
+  }
+
   const svc = createServiceClient();
   const { data: existing } = await svc
     .from("qc_positions")
@@ -471,9 +484,6 @@ export async function promoteToQuarterClose(profileId: string): Promise<ActionRe
     .eq("company_profile_id", profileId)
     .maybeSingle();
   if (existing) return { ok: true, data: existing.id };
-
-  const gate = await vehicleWriteGate(vehicle.id);
-  if (gate.error) return { ok: false, error: gate.error };
 
   const { data: pulseLink } = await svc
     .from("pulse_companies")
