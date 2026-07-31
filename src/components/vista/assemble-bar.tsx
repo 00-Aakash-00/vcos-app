@@ -23,7 +23,13 @@ export function AssembleBar({
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
-  const [blockers, setBlockers] = useState(initialBlockers);
+  // Only the result of an assemble ATTEMPT lives here. Seeding state from the
+  // prop instead (useState(initialBlockers)) pinned the first render's value for
+  // the life of the component: recording the last mark revalidated the route and
+  // refreshed the prop, and this bar went on insisting "8 position(s) have no
+  // mark for this quarter" with assembly disabled until a full page reload.
+  const [attempt, setAttempt] = useState<AssembleBlocker[] | null>(null);
+  const blockers = attempt ?? initialBlockers;
 
   const clear = blockers.length === 0;
 
@@ -37,10 +43,11 @@ export function AssembleBar({
         return;
       }
       if (result.data.blockers.length > 0) {
-        setBlockers(result.data.blockers);
+        setAttempt(result.data.blockers);
         toast.error("A few things still need a look before assembly.");
         return;
       }
+      setAttempt(null); // hand authority back to the server's view
       toast("Assembling the quarter.");
       router.refresh();
     } finally {

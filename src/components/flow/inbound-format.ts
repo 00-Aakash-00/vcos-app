@@ -44,6 +44,9 @@ export const INBOUND_STATUS_META: Record<
   diligence: { label: "Diligence", tone: "strong" },
   passed: { label: "Passed", tone: "muted" },
   failed: { label: "Failed", tone: "muted" },
+  // Without this entry the pill falls back to "extracted", so every company the
+  // fund had actually invested in was labelled "New" on its own Clarity header.
+  in_portfolio: { label: "Portfolio", tone: "strong" },
 };
 
 // ---- Thesis fit (the Fit column + panel) -------------------------------------

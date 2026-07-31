@@ -258,8 +258,11 @@ export async function writeBriefPage(db: Db, companyId: string): Promise<BriefPa
 
   // Nothing verified to describe: say it once. The writer's 150-word floor
   // turns an empty week into ten sentences all restating the same absence.
+  // ctx.wiki counts: a just-promoted company has a Clarity knowledge base and no
+  // ledger yet, which is exactly when a grounded page is most useful.
   if (
     !ctx.ledgerTable &&
+    !ctx.wiki &&
     ctx.computedLines.length === 0 &&
     ctx.flagLines.length === 0 &&
     ctx.evidence.length === 0
@@ -370,7 +373,13 @@ async function requeueStaleBriefPages(db: Db, limit: number): Promise<void> {
     // Terminal-and-written only: an in-flight page rebuilds itself, a 'failed'
     // one waits for the partner's Refresh rather than retrying every tick.
     if (!page || (page.status !== "ready" && page.status !== "fallback")) continue;
-    if (page.finished_at && page.finished_at >= s.computed_at) continue;
+    // Compare as instants, matching sweepStaleWikis, rather than as ISO strings.
+    if (
+      page.finished_at &&
+      new Date(page.finished_at).getTime() >= new Date(s.computed_at).getTime()
+    ) {
+      continue;
+    }
     await db
       .from("pulse_brief_pages")
       .update({ status: "queued", started_at: null })

@@ -115,6 +115,9 @@ export async function promoteToPortfolio(profileId: string): Promise<ActionResul
 
   revalidatePath("/pulse");
   revalidatePath("/");
+  // The deal just moved out of Flow and into Clarity's portfolio tab; that list
+  // has to be invalidated too or the partner is told nothing happened.
+  revalidatePath("/clarity");
   return { ok: true, data: company.id };
 }
 
@@ -423,10 +426,15 @@ export async function refreshBriefPage(companyId: string): Promise<ActionResult>
 
   // Clearing the fence hands the page to the next drain; the minutely cron is
   // the guarantee, and the panel shows the writing state until it lands.
+  // Guard the write on the same statuses the read checked. Without it a Refresh
+  // landing between the drain's claim and its terminal write clears started_at
+  // under a live worker, so the next tick's is-null fence matches and two
+  // writeBriefPage runs race, each clobbering the other's page.
   const { error } = await svc
     .from("pulse_brief_pages")
     .update({ status: "queued", started_at: null, error: null })
-    .eq("id", page.id);
+    .eq("id", page.id)
+    .in("status", ["ready", "fallback", "failed"]);
   if (error) {
     console.error("[pulse] brief refresh failed:", error);
     return { ok: false, error: "Could not rebuild the brief." };

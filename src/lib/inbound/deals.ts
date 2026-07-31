@@ -21,7 +21,8 @@ export type InboundStatus =
   | "reviewing"
   | "diligence"
   | "passed"
-  | "failed";
+  | "failed"
+  | "in_portfolio";
 
 export interface InboundAttachmentRef {
   id: string;
