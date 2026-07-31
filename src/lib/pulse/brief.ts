@@ -19,6 +19,8 @@ type Db = ReturnType<typeof createServiceClient>;
 // A brief page that has held its claim longer than this is re-claimable.
 const PAGE_STUCK_AFTER_MS = 10 * 60 * 1000;
 const PAGE_BATCH = 3;
+// Bound on the staleness sweep's candidate scan (the sweepStaleWikis bound).
+const PAGE_SWEEP_CANDIDATES = 200;
 
 export const HEAT_LIST_DISCLOSURE =
   "Ordered by implied runway, shortest first. Not a quality ranking.";
@@ -254,6 +256,21 @@ export async function writeBriefPage(db: Db, companyId: string): Promise<BriefPa
   const ctx = await gatherBriefContext(db, companyId);
   if (!ctx) return null;
 
+  // Nothing verified to describe: say it once. The writer's 150-word floor
+  // turns an empty week into ten sentences all restating the same absence.
+  if (
+    !ctx.ledgerTable &&
+    ctx.computedLines.length === 0 &&
+    ctx.flagLines.length === 0 &&
+    ctx.evidence.length === 0
+  ) {
+    return {
+      markdown: `## ${ctx.companyName}\n\nNo confirmed figures in the ledger yet.`,
+      status: "ready",
+      audit: { quoteFailures: [], numeralFailures: [], skeptic: "", repaired: false },
+    };
+  }
+
   const allowed = buildAllowedNumerals({
     auditRef: ctx.auditRef,
     values: ctx.values,
@@ -316,6 +333,51 @@ export async function writeBriefPage(db: Db, companyId: string): Promise<BriefPa
     status: "fallback",
     audit: { quoteFailures: [], numeralFailures: [], skeptic: skepticNote, repaired },
   };
+}
+
+// ---- staleness sweep ----------------------------------------------------------------------------
+
+// A page written before its company's ledger last moved describes a ledger the
+// rest of the screen has already left behind, so it contradicts its own header.
+// The sweepStaleWikis shape: upstream stamp newer than the artifact = rebuild.
+// pulse_company_state is content-addressed (compute.ts only upserts when the
+// ledger fingerprint changes), so computed_at is stable while nothing changes
+// and a rebuild stamps finished_at after it — a settled page is never
+// re-queued. Only the newest page per company is live; earlier weeks are the
+// record of that week and are never rewritten.
+async function requeueStaleBriefPages(db: Db, limit: number): Promise<void> {
+  const { data: recent } = await db
+    .from("pulse_brief_pages")
+    .select("id, pulse_company_id, status, finished_at")
+    .order("created_at", { ascending: false })
+    .limit(PAGE_SWEEP_CANDIDATES);
+  const newest = new Map<string, { id: string; status: string; finished_at: string | null }>();
+  for (const p of recent ?? []) {
+    if (!newest.has(p.pulse_company_id)) newest.set(p.pulse_company_id, p);
+  }
+  if (newest.size === 0) return;
+
+  const { data: states } = await db
+    .from("pulse_company_state")
+    .select("pulse_company_id, computed_at")
+    .in("pulse_company_id", [...newest.keys()]);
+
+  let requeued = 0;
+  for (const s of states ?? []) {
+    if (requeued >= limit) break;
+    if (!s.computed_at) continue; // never computed: nothing to be behind
+    const page = newest.get(s.pulse_company_id);
+    // Terminal-and-written only: an in-flight page rebuilds itself, a 'failed'
+    // one waits for the partner's Refresh rather than retrying every tick.
+    if (!page || (page.status !== "ready" && page.status !== "fallback")) continue;
+    if (page.finished_at && page.finished_at >= s.computed_at) continue;
+    await db
+      .from("pulse_brief_pages")
+      .update({ status: "queued", started_at: null })
+      .eq("id", page.id)
+      .in("status", ["ready", "fallback"]);
+    requeued++;
+  }
 }
 
 // ---- brief drain (called from the Pulse cron tick) ----------------------------------------------
@@ -399,6 +461,9 @@ export async function processPendingBriefs(): Promise<{ briefs: number; pages: n
     }
     result.briefs++;
   }
+
+  // Pages the ledger has moved past re-enter the queue below.
+  await requeueStaleBriefPages(db, PAGE_BATCH);
 
   // Drain queued pages (fence-claimed, bounded).
   const { data: pages } = await db

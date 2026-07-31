@@ -282,17 +282,22 @@ def compute(inputs):
     tv = nav_before_carry + dists_all
     excess = max(0.0, tv - paid_in - pref)
     cpct = carry_cfg["pct"] / 100.0
-    catch_up = carry_cfg.get("catchUpPct")
+    cupct = (carry_cfg.get("catchUpPct") or 0.0) / 100.0
     if excess <= 0:
         carry_total = 0.0
-    elif catch_up == 100 and pref > 0 and cpct < 1.0:
-        catchup_full = pref * cpct / (1.0 - cpct)
-        carry_total = min(excess, catchup_full) + cpct * max(0.0, excess - catchup_full)
+    elif cupct > cpct and pref > 0:
+        # The catch-up tier pays the GP cupct of every dollar until the GP holds
+        # cpct of (pref + tier), so the tier width C solves cupct*C = cpct*(pref
+        # + C), i.e. C = pref*cpct/(cupct - cpct). At cupct = 1.0 this is the
+        # 100% form, unchanged to the cent. A PARTIAL catch-up used to fall
+        # through to the plain split below, silently understating carry.
+        catchup_full = pref * cpct / (cupct - cpct)
+        carry_total = cupct * min(excess, catchup_full) + cpct * max(0.0, excess - catchup_full)
     else:
-        # cpct == 1.0 (100% carry) is the limit where the GP takes the whole
-        # excess: catchup_full -> infinity, so carry_total -> excess, exactly
-        # what cpct * excess yields here. Guarding cpct < 1.0 above also avoids
-        # the 1/(1-cpct) division by zero.
+        # No catch-up, or one that can never catch up: cupct <= cpct leaves the
+        # GP short of its carry share for every dollar of the tier, so there is
+        # no tier to model. That covers cpct == 1.0 (100% carry, the GP already
+        # takes the whole excess) and the cupct - cpct division by zero.
         carry_total = cpct * excess
 
     # ---- allocations + roll-forward ----

@@ -4,7 +4,12 @@ import type { DealFit } from "@/lib/flow/score/types";
 import { getActiveContext } from "@/lib/funds/context";
 import { createClient } from "@/lib/supabase/server";
 import type { ChainHop } from "./forwarding";
-import type { CompanyProfileCells, Person } from "./types";
+import {
+  type CompanyProfileCells,
+  groundedFieldCount,
+  type Person,
+  PROFILE_FIELD_KEYS,
+} from "./types";
 
 // Read layer for the inbound pitch profiles that populate Flow (and Clarity once
 // moved to diligence). Maps a company_profiles row into a UI-friendly InboundDeal,
@@ -48,6 +53,10 @@ export interface InboundDeal {
   cells: CompanyProfileCells | null;
   uncertainFields: string[];
   confidence: number;
+  /** Fields with a grounded value, out of `fieldsTotal`. `confidence` is a mean over
+   *  these fields only, so it must never be shown without this pair beside it. */
+  fieldsGrounded: number;
+  fieldsTotal: number;
   status: InboundStatus;
   receivedAt: string;
   fromName: string | null;
@@ -124,6 +133,8 @@ function rowToDeal(row: Row, attachments: InboundAttachmentRef[] = []): InboundD
     uncertainFields?: unknown;
     overallConfidence?: unknown;
   };
+  const cells =
+    row.fields && typeof row.fields === "object" ? (row.fields as CompanyProfileCells) : null;
   return {
     id: row.id,
     messageId: row.message_id,
@@ -140,10 +151,14 @@ function rowToDeal(row: Row, attachments: InboundAttachmentRef[] = []): InboundD
     fundingAsk: null,
     people: asArray<Person>(row.people),
     forwardingChain: asArray<ChainHop>(row.forwarding_chain),
-    cells:
-      row.fields && typeof row.fields === "object" ? (row.fields as CompanyProfileCells) : null,
+    cells,
     uncertainFields: asArray<string>(extraction.uncertainFields),
     confidence: typeof extraction.overallConfidence === "number" ? extraction.overallConfidence : 0,
+    // Counted off the stored Cells rather than read from extraction.groundedFields:
+    // that keeps it honest for rows extracted before coverage was recorded, and it
+    // follows reviewer edits (which rewrite the Cells, not the extraction record).
+    fieldsGrounded: cells ? groundedFieldCount(cells) : 0,
+    fieldsTotal: PROFILE_FIELD_KEYS.length,
     status: row.status as InboundStatus,
     receivedAt: row.created_at,
     fromName: row.inbound_messages?.from_name ?? null,
@@ -204,7 +219,7 @@ function hydrate(deal: InboundDeal): InboundDeal {
 
 // Deals for the active scope (personal => fund_id is null; fund => the active
 // fund). RLS already constrains visibility; the scope filter narrows to context.
-async function scopedDeals(statuses: InboundStatus[] | null): Promise<InboundDeal[]> {
+async function scopedDeals(statuses: string[] | null): Promise<InboundDeal[]> {
   const { context } = await getActiveContext();
   const supabase = await createClient();
   let query = supabase.from("company_profiles").select(SELECT);
@@ -249,6 +264,13 @@ export const getDiligenceDeals = cache(async (): Promise<InboundDeal[]> => {
     attachments: d.messageId ? (byMessage.get(d.messageId) ?? []) : [],
   }));
 });
+
+// Companies already promoted to the portfolio ("Track in Pulse" sets this status).
+// They leave Flow and the diligence queue, but their data room, DD run, memo and wiki
+// all live on in Clarity, so Clarity lists them back under their own tab. Kept out of
+// the InboundStatus union: that vocabulary (and its status pill) covers the
+// pre-investment funnel only.
+export const getPortfolioDeals = cache((): Promise<InboundDeal[]> => scopedDeals(["in_portfolio"]));
 
 // A single investment by id, with its attachments. RLS scopes visibility; used by
 // the Clarity per-investment screen (/clarity/[id]).

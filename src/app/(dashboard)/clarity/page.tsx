@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { DiligenceList } from "@/components/clarity/diligence-list";
 import { TableSkeleton } from "@/components/dashboard/skeletons";
-import { getDiligenceDeals } from "@/lib/inbound/deals";
+import { getDiligenceDeals, getPortfolioDeals } from "@/lib/inbound/deals";
 
 export const metadata: Metadata = {
   title: "Clarity",
@@ -18,6 +18,6 @@ export default function ClarityPage() {
 }
 
 async function ClarityContent() {
-  const deals = await getDiligenceDeals();
-  return <DiligenceList deals={deals} />;
+  const [deals, portfolio] = await Promise.all([getDiligenceDeals(), getPortfolioDeals()]);
+  return <DiligenceList deals={deals} portfolio={portfolio} />;
 }

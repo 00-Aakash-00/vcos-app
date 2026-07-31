@@ -130,6 +130,7 @@ async function analyzeAndStructure(opts: {
   const analysis = await generateDeepText({
     system,
     prompt: `${companyContext}\n\nEVIDENCE GATHERED (with sources):\n${digest}\n\nYOUR FIELD NOTES:\n${analystNotes}\n\nWrite a thorough, rigorous, in-depth ${workstream.label} due-diligence analysis for the investment committee. Requirements:
+- You are WRITING this analysis, not reviewing one. There is no pre-existing "${workstream.label}" document to review: the evidence above is everything that was retrieved for you (this pass has no tools), and the ids in the briefing are internal document handles. Never say a document was not provided or supplied as the reason you could not analyze.
 - Be exhaustive and specific: work through the evidence point by point with concrete numbers, dates, and named entities.
 - Ground every material claim in its source inline, e.g. "(source: techcrunch.com)" or "(source: the deck)".
 - Use the actual URL/domain or uploaded-document filename as the source. Never cite internal tool names, result ids, or opaque refs as sources.

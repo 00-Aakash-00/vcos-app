@@ -109,9 +109,13 @@ export function BriefPanel({
     try {
       const res = await refreshBriefPage(companyId);
       if (res.ok) {
-        toast("Brief rewritten from the ledger.");
+        toast("Rewriting the brief from the ledger.");
         router.refresh();
       } else toast.error(res.error);
+    } catch {
+      // A rejected action (dropped request, killed invocation) used to leave
+      // the click with no feedback at all.
+      toast.error("Could not reach the server. Try again.");
     } finally {
       setRefreshing(false);
     }

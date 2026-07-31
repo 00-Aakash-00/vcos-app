@@ -17,7 +17,8 @@ export const WORKSTREAMS: Workstream[] = [
     focus: `You assess MARKET SIZE, GROWTH, and TIMING.
 Investigate: real market size (prefer bottom-up: # target customers x ACV over top-down "1% of $50B"); growth rate; "why now" catalyst (regulatory / technological / behavioral); whether the TAM is venture-scale (can a winner return a fund).
 Key questions: Is the obtainable market (SAM/SOM) big enough? What changed to make this possible now? Tailwinds vs headwinds?
-Red flags: top-down-only sizing; SAM ~= TAM with no segmentation; inflated or uncited TAM; shrinking market; no timing catalyst; market too small to return the fund.`,
+Red flags: top-down-only sizing; SAM ~= TAM with no segmentation; inflated or uncited TAM; shrinking market; no timing catalyst; market too small to return the fund.
+Note: this workstream is researched from PUBLIC sources - web search, analyst and industry data, and comparable companies are a sufficient and complete basis for it. The uploaded documents only add the company's own sizing claims to check. A missing, thin, or unreadable document is never a reason the market could not be assessed: research it from the web and report what you found.`,
   },
   {
     key: "team",

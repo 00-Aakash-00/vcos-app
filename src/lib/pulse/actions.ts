@@ -395,6 +395,10 @@ export async function updatePulseCompanySettings(
 }
 
 // Re-write this week's brief page for one company (the Refresh affordance).
+// The write is handed to the cron's fenced page drain, never run inline:
+// writeBriefPage is up to four deep model calls plus their retry loops, well
+// past a server action's budget (the kickPulseWork doctrine), and a killed
+// invocation left the row untouched with nothing to show for the click.
 export async function refreshBriefPage(companyId: string): Promise<ActionResult> {
   const supabase = await createClient();
   const { data: company } = await supabase
@@ -409,32 +413,27 @@ export async function refreshBriefPage(companyId: string): Promise<ActionResult>
   const svc = createServiceClient();
   const { data: page } = await svc
     .from("pulse_brief_pages")
-    .select("id")
+    .select("id, status")
     .eq("pulse_company_id", companyId)
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
   if (!page) return { ok: false, error: "No brief yet. The Monday brief builds automatically." };
+  if (page.status === "queued" || page.status === "running") return { ok: true, data: undefined };
 
-  const { writeBriefPage } = await import("./brief");
-  try {
-    const result = await writeBriefPage(svc, companyId);
-    if (!result) return { ok: false, error: "Could not rebuild the brief." };
-    await svc
-      .from("pulse_brief_pages")
-      .update({
-        status: result.status,
-        markdown: result.markdown,
-        citation_audit: result.audit as unknown as Json,
-        finished_at: new Date().toISOString(),
-      })
-      .eq("id", page.id);
-    revalidatePath(`/pulse/${companyId}`);
-    return { ok: true, data: undefined };
-  } catch (e) {
-    console.error("[pulse] brief refresh failed:", e);
+  // Clearing the fence hands the page to the next drain; the minutely cron is
+  // the guarantee, and the panel shows the writing state until it lands.
+  const { error } = await svc
+    .from("pulse_brief_pages")
+    .update({ status: "queued", started_at: null, error: null })
+    .eq("id", page.id);
+  if (error) {
+    console.error("[pulse] brief refresh failed:", error);
     return { ok: false, error: "Could not rebuild the brief." };
   }
+
+  revalidatePath(`/pulse/${companyId}`);
+  return { ok: true, data: undefined };
 }
 
 // ---- Chase drafts (copy-only) -----------------------------------------------------

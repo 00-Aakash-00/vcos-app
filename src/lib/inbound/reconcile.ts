@@ -35,7 +35,13 @@ export interface ReconciledProfile {
     model: string;
     uncertainFields: string[];
     confidenceByField: Record<string, number>;
+    // Mean confidence over the fields that were found. It is a validity signal for
+    // those cells, never a correctness signal for the profile, and it ignores every
+    // field the extractor abstained on: only meaningful when read with groundedFields.
     overallConfidence: number;
+    // Coverage of this run: fields with a value, out of PROFILE_FIELD_KEYS.
+    groundedFields: number;
+    totalFields: number;
     extractedAt: string;
   };
 }
@@ -77,6 +83,8 @@ export function reconcileProfile(
       uncertainFields: uncertainFields(cells),
       confidenceByField,
       overallConfidence: present ? Math.round((sum / present) * 100) / 100 : 0,
+      groundedFields: present,
+      totalFields: PROFILE_FIELD_KEYS.length,
       extractedAt,
     },
   };

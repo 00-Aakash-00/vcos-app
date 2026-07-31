@@ -67,6 +67,17 @@ export const PROFILE_FIELD_KEYS: (keyof CompanyProfileCells)[] = [
   "founded_year",
 ];
 
+// How many of those fields actually carry a grounded value. Belongs next to any
+// reported confidence, never folded into it: the extraction's overallConfidence is
+// a mean over the fields that were found, so a pitch with three cells and eleven
+// blanks can read 94%. Coverage is what says how thin the extraction is.
+export function groundedFieldCount(cells: CompanyProfileCells): number {
+  return PROFILE_FIELD_KEYS.filter((key) => {
+    const cell = cells[key] as Cell<unknown> | undefined;
+    return !!cell && cell.status !== "missing";
+  }).length;
+}
+
 // Fields a reviewer must explicitly confirm before they're trusted (principle:
 // per-field autonomy slider — auto-accept low-risk identity, gate the rest).
 export const HIGH_STAKES_FIELDS: (keyof CompanyProfileCells)[] = [

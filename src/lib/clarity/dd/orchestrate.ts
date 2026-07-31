@@ -38,6 +38,18 @@ function asFindings(value: unknown): Findings | null {
   return null;
 }
 
+// Zero claims AND zero red flags is not a verdict, it is an empty workstream: the
+// subagent produced no evidence in either direction. A workstream that researched and
+// found the market unattractive still lands claims and red flags, so this only catches
+// "produced nothing" (observed: a subagent decided the deck "was not provided", returned
+// an empty findings object, and its step still recorded status 'succeeded').
+function producedNothing(f: Findings): boolean {
+  return f.claims.length === 0 && f.redFlags.length === 0;
+}
+
+const EMPTY_STEP_ERROR =
+  "This workstream produced no claims and no red flags on two attempts, so it contributed no evidence to the memo.";
+
 type ExistingStep = { id: string; workstream: string; status: string; findings: unknown };
 
 async function runOneWorkstream(
@@ -76,16 +88,28 @@ async function runOneWorkstream(
   }
 
   try {
-    const { findings, analysis, tokens, toolLog } = await runWorkstream({
-      workstream: ws,
-      companyContext: ctx.companyContext,
-      docs: ctx.docs,
-    });
+    const args = { workstream: ws, companyContext: ctx.companyContext, docs: ctx.docs };
+    let attempt = await runWorkstream(args);
+    let tokens = attempt.tokens;
+    // An empty result is a stochastic subagent failure, not a finding, so give it one
+    // more pass. Exactly one: a second empty result is terminal, so a workstream that
+    // cannot produce evidence never loops on the Groq/E2B budget.
+    if (producedNothing(attempt.findings)) {
+      console.error(`[dd] workstream ${ws.key} produced no claims or flags; retrying once`);
+      attempt = await runWorkstream(args);
+      tokens += attempt.tokens;
+    }
+    const { findings, analysis, toolLog } = attempt;
+    const empty = producedNothing(findings);
     if (stepId) {
       await svc
         .from("dd_run_steps")
         .update({
-          status: "succeeded",
+          // An empty workstream is failed, not succeeded: the progress list and the memo
+          // (which renders succeeded steps only) must show it as missing rather than as a
+          // clean bill of health. Findings + analysis are still stored as the audit trail.
+          status: empty ? "failed" : "succeeded",
+          error: empty ? EMPTY_STEP_ERROR : null,
           summary: findings.summary,
           findings: findings as unknown as Json,
           analysis,
@@ -95,6 +119,9 @@ async function runOneWorkstream(
         })
         .eq("id", stepId);
     }
+    // Kept out of synthesis: an empty findings block would otherwise become a
+    // "nothing could be reviewed" section in the IC memo.
+    if (empty) return null;
     return { key: ws.key, label: ws.label, findings };
   } catch (e) {
     console.error(`[dd] workstream ${ws.key} failed:`, e);

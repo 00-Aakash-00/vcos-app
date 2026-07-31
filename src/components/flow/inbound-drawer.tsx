@@ -423,14 +423,19 @@ export function InboundDrawer({
                         {SOURCE_LABEL[deal.source]}
                       </span>
                     </div>
-                    {confidence ? (
-                      <span
-                        className="text-[10px] uppercase tracking-[0.2em] text-black/45 tabular-nums"
-                        style={monoFont}
-                      >
-                        {confidence} confidence
+                    {/* Confidence is a mean over the fields the extractor found, so on
+                        its own it reads highest on the thinnest pitches. Coverage always
+                        rides with it: how much of the profile is real is the partner's
+                        first question. */}
+                    <div
+                      className="flex flex-col items-end gap-1 text-[10px] uppercase tracking-[0.2em] text-black/45 tabular-nums"
+                      style={monoFont}
+                    >
+                      {confidence ? <span>{confidence} confidence</span> : null}
+                      <span>
+                        {deal.fieldsGrounded} of {deal.fieldsTotal} fields
                       </span>
-                    ) : null}
+                    </div>
                   </div>
                 </div>
 

@@ -485,6 +485,14 @@ export async function runUpdateExtraction(updateId: string): Promise<ExtractionR
 
   // ---- blocks ----
   const blocks: SourceTextBlock[] = [];
+  // The subject line is founder-authored and usually the only place the period is
+  // named ("Rightmodeler - May 2026 update"). It was fetched but never given to the
+  // extractor, and founderContentOf strips header-looking lines out of the body, so
+  // every figure in a monthly update came back period_explicit=false and stalled in
+  // review as "The update does not state which period this covers" while the answer
+  // sat in the card's own title. It grounds through the same verifier as the body.
+  const subject = (update.subject ?? "").trim();
+  if (subject) blocks.push({ ref: "email subject", text: subject.slice(0, MAX_BLOCK_CHARS) });
   const body = (update.body_text ?? "").trim();
   if (body) blocks.push({ ref: "email", text: founderContentOf(body).slice(0, MAX_BLOCK_CHARS) });
 
