@@ -68,6 +68,26 @@ carry block and still tie to their existing `expected.json` exactly, and the
 100% branch was sweep-tested bit-identical (600k inputs) against the pre-fix
 expression.
 
+The 2025-09-30 pair was added afterwards, on the same terms: the tier width was
+re-derived from scratch out of `MATH_CONVENTIONS.md` (not read off `py.ts`), the
+marks were solved for the excess ratio wanted, and every figure — fees, pref
+legs, excess, both carries, both NAVs, all four per-LP accounts, the positions
+and both IRRs — was computed by hand before the harness was run. It agreed with
+the implementation to the cent on the first run, with no field adjusted after
+the fact.
+
+The whole fixture was then mutation-tested to prove it can fail. Injecting each
+regression into `FUND_MATH_PY` as a string (leaving the repo file untouched) and
+re-running the six checkpoints gives:
+
+| Mutant | 2025-03-31 | 2025-09-30 | 2025-12-31 |
+|---|---|---|---|
+| pre-fix plain split (80% leg) | caught 14,731.00 | caught 38,720.79 | caught 370,745.87 |
+| 100%-only tier width (80% leg) | NOT caught | caught 139,260.47 | caught 485,007.56 |
+
+All 100% legs are insensitive to both mutants by construction, which is the
+point: they are the unchanged-behaviour control.
+
 ### Ledger
 
 Committed 10,000,000 across Windrow 4,800,000 / Calder Bay 2,400,000 / Ostberg
