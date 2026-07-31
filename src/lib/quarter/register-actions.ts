@@ -6,7 +6,6 @@
 // pre-flight gate. Reads via the authenticated client; writes service-role
 // behind the vehicle gate (the quarter/actions.ts doctrine).
 
-import { revalidatePath } from "next/cache";
 import { renderMarkdownToDocx } from "@/lib/clarity/docgen/render";
 import type { ActionResult } from "@/lib/inbound/deal-actions";
 import { createClient } from "@/lib/supabase/server";
@@ -15,6 +14,7 @@ import { TERM_DEFS, type TermKey } from "./lpa-norms";
 import { type AssembleBlocker, assembleBlockers, runQuarterRun } from "./orchestrate";
 import { getPack } from "./queries";
 import { assemblePackMarkdown } from "./render";
+import { revalidateVista } from "./revalidate";
 import type { FundMathOutput } from "./types";
 
 async function currentUser() {
@@ -122,7 +122,7 @@ export async function confirmTerm(termId: string): Promise<ActionResult<null>> {
     return { ok: false, error: "This term was already decided. Refresh to see its current state." };
   }
   await denormalizeOnConfirm(gate.term.qc_fund_id, gate.term.term_key, term?.normalized ?? null);
-  revalidatePath("/vista");
+  revalidateVista();
   return { ok: true, data: null };
 }
 
@@ -176,7 +176,7 @@ export async function editAndConfirmTerm(
     return { ok: false, error: "This term was already decided. Refresh to see its current state." };
   }
   await denormalizeOnConfirm(gate.term.qc_fund_id, key, normalized);
-  revalidatePath("/vista");
+  revalidateVista();
   return { ok: true, data: null };
 }
 
@@ -194,7 +194,7 @@ export async function rejectTerm(termId: string): Promise<ActionResult<null>> {
   if (!updated?.length) {
     return { ok: false, error: "This term was already decided. Refresh to see its current state." };
   }
-  revalidatePath("/vista");
+  revalidateVista();
   return { ok: true, data: null };
 }
 
@@ -230,7 +230,7 @@ export async function confirmTermAbsent(termId: string): Promise<ActionResult<nu
   if (!updated?.length) {
     return { ok: false, error: "This term was already decided. Refresh to see its current state." };
   }
-  revalidatePath("/vista");
+  revalidateVista();
   return { ok: true, data: null };
 }
 
@@ -306,7 +306,7 @@ export async function assembleQuarter(
     null;
 
   if (runId) await kickQuarterWork(runId);
-  revalidatePath("/vista");
+  revalidateVista();
   return { ok: true, data: { runId, blockers: [] } };
 }
 
@@ -357,7 +357,7 @@ export async function retryAssemble(
     return result.ok ? { ok: true, data: null } : result;
   }
   await kickQuarterWork(run.id);
-  revalidatePath("/vista");
+  revalidateVista();
   return { ok: true, data: null };
 }
 
@@ -442,7 +442,7 @@ export async function saveLetterEdit(runId: string, markdown: string): Promise<A
     .update({ edited_markdown: markdown, status: "edited" })
     .eq("run_id", runId);
   if (error) return { ok: false, error: error.message };
-  revalidatePath("/vista");
+  revalidateVista();
   return { ok: true, data: null };
 }
 
@@ -472,7 +472,7 @@ export async function resolveDiscrepancy(
     })
     .eq("id", discrepancyId);
   if (error) return { ok: false, error: error.message };
-  revalidatePath("/vista");
+  revalidateVista();
   return { ok: true, data: null };
 }
 
@@ -536,6 +536,6 @@ export async function exportPack(runId: string): Promise<ActionResult<string>> {
     .update({ status: "exported", exported_at: new Date().toISOString() })
     .eq("run_id", runId);
 
-  revalidatePath("/vista");
+  revalidateVista();
   return { ok: true, data: signed.signedUrl };
 }

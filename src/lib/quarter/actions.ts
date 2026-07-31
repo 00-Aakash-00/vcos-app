@@ -14,6 +14,7 @@ import type { ActionResult } from "@/lib/inbound/deal-actions";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { getVehicle } from "./queries";
+import { revalidateVista } from "./revalidate";
 
 async function currentUser() {
   const supabase = await createClient();
@@ -97,7 +98,7 @@ export async function createVehicle(input: {
     .select("id")
     .single();
   if (error || !data) return { ok: false, error: error?.message ?? "Could not create the fund." };
-  revalidatePath("/vista");
+  revalidateVista();
   return { ok: true, data: data.id };
 }
 
@@ -125,7 +126,7 @@ export async function updateVehicle(
     })
     .eq("id", qcFundId);
   if (error) return { ok: false, error: error.message };
-  revalidatePath("/vista");
+  revalidateVista();
   return { ok: true, data: null };
 }
 
@@ -168,7 +169,7 @@ export async function addLps(qcFundId: string, rows: LpRosterRow[]): Promise<Act
   const svc = createServiceClient();
   const { error } = await svc.from("qc_lps").insert(clean);
   if (error) return { ok: false, error: error.message };
-  revalidatePath("/vista");
+  revalidateVista();
   return { ok: true, data: clean.length };
 }
 
@@ -201,7 +202,7 @@ export async function updateLp(
     })
     .eq("id", lpId);
   if (error) return { ok: false, error: error.message };
-  revalidatePath("/vista");
+  revalidateVista();
   return { ok: true, data: null };
 }
 
@@ -218,7 +219,7 @@ export async function deleteLp(lpId: string): Promise<ActionResult<null>> {
   const svc = createServiceClient();
   const { error } = await svc.from("qc_lps").delete().eq("id", lpId);
   if (error) return { ok: false, error: error.message };
-  revalidatePath("/vista");
+  revalidateVista();
   return { ok: true, data: null };
 }
 
@@ -356,7 +357,7 @@ export async function importFlows(
 
   const { data: inserted, error } = await svc.from("qc_lp_flows").insert(fresh).select("id");
   if (error) return { ok: false, error: error.message };
-  revalidatePath("/vista");
+  revalidateVista();
   return {
     ok: true,
     data: {
@@ -396,7 +397,7 @@ export async function addFlow(
     source: "entered",
   });
   if (error) return { ok: false, error: error.message };
-  revalidatePath("/vista");
+  revalidateVista();
   return { ok: true, data: null };
 }
 
@@ -414,7 +415,7 @@ export async function deleteFlow(flowId: string): Promise<ActionResult<null>> {
   const svc = createServiceClient();
   const { error } = await svc.from("qc_lp_flows").delete().eq("id", flowId);
   if (error) return { ok: false, error: error.message };
-  revalidatePath("/vista");
+  revalidateVista();
   return { ok: true, data: null };
 }
 
@@ -439,7 +440,7 @@ export async function createPosition(
     .single();
   if (error || !data)
     return { ok: false, error: error?.message ?? "Could not create the position." };
-  revalidatePath("/vista");
+  revalidateVista();
   return { ok: true, data: data.id };
 }
 
@@ -515,7 +516,7 @@ export async function promoteToQuarterClose(profileId: string): Promise<ActionRe
   }
   if (insErr || !position) return { ok: false, error: "Could not add this deal to the fund." };
 
-  revalidatePath("/vista");
+  revalidateVista();
   revalidatePath(`/clarity/${profileId}`);
   return { ok: true, data: position.id };
 }
@@ -592,7 +593,7 @@ export async function addPositionEvent(
         .eq("status", "active");
     }
   }
-  revalidatePath("/vista");
+  revalidateVista();
   return { ok: true, data: null };
 }
 
@@ -642,7 +643,7 @@ export async function linkPositionToPulse(
       return { ok: false, error: "That Pulse company is already linked to another position." };
     return { ok: false, error: error.message };
   }
-  revalidatePath("/vista");
+  revalidateVista();
   return { ok: true, data: null };
 }
 
@@ -723,7 +724,7 @@ export async function uploadFundDocuments(
     }
     uploaded++;
   }
-  revalidatePath("/vista");
+  revalidateVista();
   return { ok: true, data: { uploaded, alreadyOnFile } };
 }
 
@@ -792,6 +793,6 @@ export async function enterMark(
     }
     return { ok: false, error: error.message };
   }
-  revalidatePath("/vista");
+  revalidateVista();
   return { ok: true, data: null };
 }
