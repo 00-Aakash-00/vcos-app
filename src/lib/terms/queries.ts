@@ -1,6 +1,12 @@
 // RLS-scoped reads for the Terms surfaces (SSR client; the SELECT policies on
 // term_sheets/*_clauses/ts_runs/ts_run_steps/term_simulations scope everything).
+//
+// RLS is the *visibility* boundary, not the *workspace* boundary: it admits the
+// caller's personal rows AND every fund they belong to. Any query that backs a
+// workspace-scoped list must therefore filter on the active scope as well, or
+// one workspace's sheets show up inside another.
 
+import { getActiveContext } from "@/lib/funds/context";
 import { createClient } from "@/lib/supabase/server";
 import type { ClauseCell, ClauseGroup, ClauseKey, Severity, TermSheetSummary } from "./types";
 
@@ -81,13 +87,17 @@ function rowToListItem(row: Record<string, unknown>): TermSheetListItem {
 
 export async function listTermSheets(): Promise<TermSheetListItem[]> {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { context } = await getActiveContext();
+  const fundId = context.kind === "fund" ? context.fund.id : null;
+  let query = supabase
     .from("term_sheets")
     .select(
       "id, title, side, source, status, injection_detected, summary, company_profile_id, created_at",
     )
     .order("created_at", { ascending: false })
     .limit(100);
+  query = fundId ? query.eq("fund_id", fundId) : query.is("fund_id", null);
+  const { data } = await query;
   return (data ?? []).map((r) => rowToListItem(r as Record<string, unknown>));
 }
 
