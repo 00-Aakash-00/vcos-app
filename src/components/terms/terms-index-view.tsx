@@ -20,6 +20,23 @@ function sheetStatusLine(sheet: TermSheetListItem): string {
   return "Clean";
 }
 
+// The analysis already resolves who the sheet is for; the detail header renders
+// it as "Rightmodeler, Inc. from Foundry Model Ventures. Series Seed Preferred".
+// The index was showing the uploaded FILENAME instead, so a partner's ledger of
+// sheets read "term-sheet" with no company on it. Prefer the parsed company and
+// carry the round alongside the source.
+function sheetTitle(sheet: TermSheetListItem): string {
+  const meta = (sheet.summary?.meta ?? null) as Record<string, unknown> | null;
+  const company = typeof meta?.companyName === "string" ? meta.companyName.trim() : "";
+  return company || sheet.title || "Untitled term sheet";
+}
+
+function sheetSeries(sheet: TermSheetListItem): string | null {
+  const meta = (sheet.summary?.meta ?? null) as Record<string, unknown> | null;
+  const series = typeof meta?.seriesLabel === "string" ? meta.seriesLabel.trim() : "";
+  return series || null;
+}
+
 const SOURCE_LABEL: Record<string, string> = {
   upload: "Uploaded",
   paste: "Pasted",
@@ -74,9 +91,10 @@ export function TermsIndexView({ sheets }: { sheets: TermSheetListItem[] }) {
                 >
                   <div className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate font-medium text-black text-sm">
-                      {sheet.title ?? "Untitled term sheet"}
+                      {sheetTitle(sheet)}
                     </span>
                     <span className="text-[11px] text-black/40" style={monoFont}>
+                      {sheetSeries(sheet) ? `${sheetSeries(sheet)} · ` : ""}
                       {SOURCE_LABEL[sheet.source] ?? sheet.source}
                       {sheet.injectionDetected ? " · embedded instructions" : ""}
                     </span>
