@@ -70,9 +70,9 @@ export async function extractProfile(blocks: SourceBlock[]): Promise<CompanyProf
   return emptyProfile();
 }
 
-// Merge two extraction rounds field by field. The later round saw strictly more
-// sources, so it wins wherever it grounded a value — but it must never erase a
-// field an earlier round already grounded.
+// Merge two extraction rounds field by field: strictly gap-fill. A later round
+// may only populate fields the earlier round left MISSING, never overwrite one it
+// already grounded.
 //
 // This replaces picking one whole result set by filled-field count. That
 // comparison silently lost identity fields: enriching a Revolut pitch with web
@@ -80,12 +80,21 @@ export async function extractProfile(blocks: SourceBlock[]): Promise<CompanyProf
 // elevator_pitch while gaining revenue, headcount, founded_year and location. The
 // count went up, so the worse profile won, company_name fell back to the sender's
 // domain, and the deal listed as "Outreach".
+//
+// Gap-fill rather than last-writer-wins, because the enrichment rounds add WEB
+// sources and the deck is the document the founder actually sent. Letting a later
+// round overwrite meant today's company page could restate a historical deck: the
+// same Revolut run pulled a current GBP4.5bn revenue and 12,200 headcount over a
+// seed-stage pitch. The later pass is not a superset anyway, since adding blocks
+// pushes earlier ones into the truncation in capBlocks.
 export function mergeProfiles(
   prev: CompanyProfileCells,
   next: CompanyProfileCells,
 ): CompanyProfileCells {
   const out = { ...prev };
   for (const k of PROFILE_FIELD_KEYS) {
+    const already = (prev[k] as { status: string }).status !== "missing";
+    if (already) continue;
     if ((next[k] as { status: string }).status !== "missing") {
       (out as Record<string, unknown>)[k] = next[k];
     }

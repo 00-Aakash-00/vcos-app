@@ -35,7 +35,12 @@ async function FundSetupContent() {
     : [[], [], [], [], []];
 
   return (
+    // Keyed by scope: switching workspaces calls router.refresh(), which swaps
+    // the props while React keeps the same component instance and therefore the
+    // same form state. Without this key, Fund A's typed name, administrator and
+    // GP entity survive the switch and can be saved onto Fund B's vehicle.
     <SetupWizard
+      key={scope.kind === "fund" ? scope.fundId : "personal"}
       scope={scope}
       vehicle={vehicle}
       roster={roster}

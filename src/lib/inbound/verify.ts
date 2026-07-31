@@ -38,11 +38,19 @@ export function stripInvisibles(s: string): string {
 // weakening the grounding. Exported for Flow scoring and Pulse, which ground
 // quotes the same way.
 export function norm(s: string): string {
-  return stripInvisibles(s)
-    .toLowerCase()
-    .replace(/[*_>#`~|]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
+  return (
+    stripInvisibles(s)
+      .toLowerCase()
+      // U+2010 HYPHEN and U+2011 NON-BREAKING HYPHEN are ASCII-hyphen lookalikes.
+      // gpt-oss emits them where a hyphen belongs, and real documents contain them
+      // too, so a quote and its source can differ by codepoint alone. Fold them on
+      // BOTH sides here, where the comparison happens, rather than rewriting the
+      // model's output before it is verified.
+      .replace(/[‐‑]/g, "-")
+      .replace(/[*_>#`~|]/g, "")
+      .replace(/\s+/g, " ")
+      .trim()
+  );
 }
 
 // Imperative directives aimed at the extractor (prompt injection), as opposed to

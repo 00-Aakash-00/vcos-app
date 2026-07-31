@@ -44,7 +44,12 @@ function asFindings(value: unknown): Findings | null {
 // "produced nothing" (observed: a subagent decided the deck "was not provided", returned
 // an empty findings object, and its step still recorded status 'succeeded').
 function producedNothing(f: Findings): boolean {
-  return f.claims.length === 0 && f.redFlags.length === 0;
+  // openItems counts as output. A workstream that read the room and came back
+  // with only "these documents were never supplied" has done exactly the job:
+  // those gaps are what stop a deal looking safe because nobody looked. Treating
+  // it as empty retried it, failed it, and dropped it from synthesis, deleting
+  // the very finding this check exists to surface.
+  return f.claims.length === 0 && f.redFlags.length === 0 && f.openItems.length === 0;
 }
 
 const EMPTY_STEP_ERROR =
