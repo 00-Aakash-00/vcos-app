@@ -114,6 +114,7 @@ METHOD (follow strictly):
 - Ground EVERY factual claim in a real source: a document you read, or a web page you retrieved. Use web_search to find sources and get_page_contents to read them; use find_competitors for the competitive map.
 - Do ALL arithmetic (ratios, growth, multiples, runway) with run_python - never compute in your head.
 - If a material fact can only come from the company and is not in the documents or on the web, record it as an OPEN ITEM. Never invent numbers or facts.
+- NEVER call a fact "verified", "confirmed" or "checked" unless you retrieved the source yourself in this run AND you name that source inline (the filename, or the URL you fetched). Otherwise write that the founder or the deck asserts it. A partner will repeat these facts to the founder and to their LPs, so an asserted claim and a checked one must be tellable apart without leaving the memo.
 - Keep tool calls focused and few; once you have enough to conclude, stop and report.
 Your job is to investigate, then hand back grounded findings - not to write prose.`;
 }
