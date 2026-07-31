@@ -201,7 +201,7 @@ export async function extractCompanyProfile(messageId: string): Promise<void> {
   const { data: msg, error } = await db
     .from("inbound_messages")
     .select(
-      "id, user_id, fund_id, body_text, body_html, message_id, from_email, forwarding_chain, source",
+      "id, user_id, fund_id, subject, body_text, body_html, message_id, from_email, forwarding_chain, source",
     )
     .eq("id", messageId)
     .single();
@@ -235,8 +235,18 @@ export async function extractCompanyProfile(messageId: string): Promise<void> {
     }));
 
   const bodyText = msg.body_text?.trim() ? msg.body_text : stripHtmlBasic(msg.body_html ?? "");
-  const emailBlock: SourceBlock | null = bodyText.trim()
-    ? { source: "email", ref: msg.message_id ?? messageId, text: bodyText.slice(0, 20_000) }
+  // The subject line is sender-authored and usually names the company outright
+  // ("Revolut - a single account for spending abroad"), so it belongs in the
+  // grounded sources rather than being dropped. It goes through the same
+  // verifier as the body, so an injected subject is tainted like any other span.
+  const emailText = [
+    msg.subject?.trim() ? `Subject: ${msg.subject.trim()}` : null,
+    bodyText.trim() || null,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+  const emailBlock: SourceBlock | null = emailText
+    ? { source: "email", ref: msg.message_id ?? messageId, text: emailText.slice(0, 20_000) }
     : null;
 
   const { cells, toolLog } = await runExtractionAgent({ emailBlock, deckBlocks, bodyText });

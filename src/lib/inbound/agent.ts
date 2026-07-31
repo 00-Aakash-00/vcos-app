@@ -1,4 +1,4 @@
-import { extractProfile, filledCount } from "./extract";
+import { extractProfile, mergeProfiles } from "./extract";
 import { scrapeCompanyWebsite } from "./scrape";
 import { webSearchCompany } from "./search";
 import { type Cell, type CompanyProfileCells, emptyProfile, type SourceBlock } from "./types";
@@ -116,10 +116,10 @@ export async function runExtractionAgent(opts: {
     }
 
     if (!added) break; // nothing new to learn -> stop (don't spin)
-    // Keep the richest result: a re-extract that failed (empty) or learned less
-    // must not erase a better earlier extraction.
+    // Merge field by field: the enriched round wins where it grounded a value,
+    // and a field it dropped keeps the value an earlier round already verified.
     const next = await extractProfile(blocks);
-    if (filledCount(next) >= filledCount(cells)) cells = next;
+    cells = mergeProfiles(cells, next);
   }
 
   return { cells, blocks, toolLog };

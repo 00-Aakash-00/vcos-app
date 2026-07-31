@@ -70,11 +70,25 @@ export async function extractProfile(blocks: SourceBlock[]): Promise<CompanyProf
   return emptyProfile();
 }
 
-// How many fields a profile actually filled — used to keep the richest result
-// across gap-fill rounds (a failed re-extract must not erase a good earlier one).
-export function filledCount(cells: CompanyProfileCells): number {
-  return PROFILE_FIELD_KEYS.reduce(
-    (n, k) => n + ((cells[k] as { status: string }).status !== "missing" ? 1 : 0),
-    0,
-  );
+// Merge two extraction rounds field by field. The later round saw strictly more
+// sources, so it wins wherever it grounded a value — but it must never erase a
+// field an earlier round already grounded.
+//
+// This replaces picking one whole result set by filled-field count. That
+// comparison silently lost identity fields: enriching a Revolut pitch with web
+// results produced a re-extract that dropped company_name, website, industry and
+// elevator_pitch while gaining revenue, headcount, founded_year and location. The
+// count went up, so the worse profile won, company_name fell back to the sender's
+// domain, and the deal listed as "Outreach".
+export function mergeProfiles(
+  prev: CompanyProfileCells,
+  next: CompanyProfileCells,
+): CompanyProfileCells {
+  const out = { ...prev };
+  for (const k of PROFILE_FIELD_KEYS) {
+    if ((next[k] as { status: string }).status !== "missing") {
+      (out as Record<string, unknown>)[k] = next[k];
+    }
+  }
+  return out;
 }
