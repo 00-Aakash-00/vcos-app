@@ -42,13 +42,18 @@ export function EvidenceReveal({ quote, text, label, children }: EvidenceRevealP
       >
         <div className="overflow-hidden">
           <blockquote className="mt-0.5 border-l-2 border-dashed border-black/25 pl-2.5">
-            <span
-              className="block text-[9px] uppercase tracking-[0.25em] text-black/40"
-              style={monoFont}
-            >
-              {eyebrow}
-            </span>
-            <p className="mt-0.5 text-xs leading-snug text-black/55">“{body}”</p>
+            {/* The eyebrow labels the quote only when a custom trigger replaced the
+                default affordance. With the default trigger the eyebrow IS the
+                trigger, so repeating it here rendered "EVIDENCE" twice, stacked. */}
+            {children ? (
+              <span
+                className="block text-[9px] uppercase tracking-[0.25em] text-black/40"
+                style={monoFont}
+              >
+                {eyebrow}
+              </span>
+            ) : null}
+            <p className="text-xs leading-snug text-black/55">“{body}”</p>
           </blockquote>
         </div>
       </div>
