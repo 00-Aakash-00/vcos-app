@@ -49,6 +49,16 @@ function backoffMs(err: unknown, attempt: number): number {
   return Math.min(1000 * 2 ** attempt, 16_000);
 }
 
+// gpt-oss habitually emits U+2010 HYPHEN and U+2011 NON-BREAKING HYPHEN where an
+// ASCII hyphen belongs ("open‑source", "pre‑seed", "5‑7%"). They render almost
+// identically, so the defect is invisible in review but breaks substring search
+// and copy-paste downstream. Both are pure lookalikes with no meaning an ASCII
+// hyphen lacks, so fold them here, at the one boundary every structured
+// extraction passes through. En/em dashes are left alone: those carry meaning.
+export function normalizeLookalikeHyphens(s: string): string {
+  return s.replace(/[‐‑]/g, "-");
+}
+
 // Groq sometimes returns a 200 with no usable content: empty/whitespace, "{}",
 // a non-object, or an object missing every expected key. Treat all as transient.
 export function isEmptyResponse(content: string, parsed: unknown, expectedKeys: string[]): boolean {
@@ -99,7 +109,7 @@ export async function callGroqJson(
             },
       });
 
-      const content = completion.choices?.[0]?.message?.content ?? "";
+      const content = normalizeLookalikeHyphens(completion.choices?.[0]?.message?.content ?? "");
       let parsed: unknown = null;
       try {
         parsed = JSON.parse(content);

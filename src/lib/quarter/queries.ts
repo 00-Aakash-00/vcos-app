@@ -1,6 +1,7 @@
 // Read-side queries for Quarter Close. Server components only — every read
 // runs through the AUTHENTICATED client, so RLS is the visibility boundary.
 
+import { getActiveContext } from "@/lib/funds/context";
 import { createClient } from "@/lib/supabase/server";
 import { TERM_DEFS, type TermKey } from "./lpa-norms";
 import { MAX_ATTEMPTS } from "./orchestrate";
@@ -22,17 +23,23 @@ export interface VehicleOverview {
 }
 
 // The active scope's vehicle (v1: one vehicle per scope surface; the first
-// by creation date wins until a switcher exists).
+// by creation date wins until a switcher exists). RLS alone is not enough
+// here: a user can see both their personal vehicles and every fund vehicle
+// they belong to, so without the scope filter the oldest row across ALL
+// scopes wins and Vista shows a personal vehicle inside a fund workspace.
 export async function getVehicle(): Promise<VehicleOverview | null> {
   const supabase = await createClient();
-  const { data: vehicle } = await supabase
+  const { context } = await getActiveContext();
+  const fundId = context.kind === "fund" ? context.fund.id : null;
+  let vehicleQuery = supabase
     .from("qc_funds")
     .select(
       "id, name, vintage_year, first_close_date, investment_period_end, gp_entity_name, admin_name",
     )
     .order("created_at", { ascending: true })
-    .limit(1)
-    .maybeSingle();
+    .limit(1);
+  vehicleQuery = fundId ? vehicleQuery.eq("fund_id", fundId) : vehicleQuery.is("fund_id", null);
+  const { data: vehicle } = await vehicleQuery.maybeSingle();
   if (!vehicle) return null;
 
   const [{ data: lps }, { count: flowCount }, { count: positionCount }, { data: terms }] =
