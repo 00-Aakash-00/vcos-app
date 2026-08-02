@@ -38,17 +38,31 @@ export function Modal({
       if (e.key === "Escape") onClose();
     };
     document.addEventListener("keydown", onKey);
+    // Restore what was there rather than clearing: opened from inside an already
+    // scroll-locked surface (the Flow drawer), clearing unlocks the page behind it.
+    const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = "";
+      document.body.style.overflow = prevOverflow;
     };
   }, [open, onClose]);
 
   if (!open || typeof document === "undefined") return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    // pointer-events-auto and the capture-phase stop are what make this usable from
+    // inside a vaul drawer. vaul's Drawer.Root defaults to modal=true, so Radix sets
+    // `pointer-events: none` on <body> and this portal inherits it: every control in
+    // here stops being a hit target, the click lands on the page behind, and Radix's
+    // outside-dismiss closes the DRAWER while this dialog stays open. That was live on
+    // the Flow drawer's delete confirm, where Cancel did nothing and left an orphaned
+    // "Delete this deal?" on screen. Stopping pointerdown in capture keeps the drawer
+    // from dismissing underneath a click that belongs to this dialog.
+    <div
+      className="pointer-events-auto fixed inset-0 z-[60] flex items-center justify-center p-4"
+      onPointerDownCapture={(e) => e.stopPropagation()}
+    >
       <button
         type="button"
         aria-label="Close dialog"

@@ -2,6 +2,7 @@
 
 import { Download, FileText, Loader2, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { isPdfAttachment } from "@/components/flow/inbound-format";
 import { monoFont } from "@/lib/brand-styles";
@@ -78,15 +79,22 @@ export function DocumentViewer({ attachment, open, onClose }: DocumentViewerProp
     else toast.error(result.error);
   }
 
-  if (!open || !attachment) return null;
+  if (!open || !attachment || typeof document === "undefined") return null;
 
-  return (
+  // Portalled to <body>, pointer-events re-enabled, and pointerdown stopped in
+  // capture. Its only caller is the Flow drawer, whose vaul Drawer.Root defaults to
+  // modal=true: Radix then sets `pointer-events: none` on <body> and aria-hides the
+  // app root. Rendered in place this viewer inherited both, so every control in it
+  // was click-dead and invisible to screen readers, and a click meant for it landed
+  // on the page behind and dismissed the drawer instead.
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-label={`Preview ${filename}`}
       onClick={onClose}
-      className={`fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-3 transition-opacity duration-200 ease-out motion-reduce:transition-none sm:p-6 ${
+      onPointerDownCapture={(e) => e.stopPropagation()}
+      className={`pointer-events-auto fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-3 transition-opacity duration-200 ease-out motion-reduce:transition-none sm:p-6 ${
         shown ? "opacity-100" : "opacity-0"
       }`}
     >
@@ -154,7 +162,8 @@ export function DocumentViewer({ attachment, open, onClose }: DocumentViewerProp
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

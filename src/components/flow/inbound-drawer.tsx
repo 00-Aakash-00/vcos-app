@@ -344,7 +344,15 @@ export function InboundDrawer({
       >
         <Drawer.Portal>
           <Drawer.Overlay className="fixed inset-0 z-40 bg-black/40" />
-          <Drawer.Content className={contentClass}>
+          <Drawer.Content
+            className={contentClass}
+            // Radix listens for Escape in the capture phase, so without this one press
+            // closes the drawer out from under an open preview or confirm. Let the
+            // layered overlay take the key; it closes itself and the drawer stays.
+            onEscapeKeyDown={(e) => {
+              if (viewerAttachment || confirmingDelete) e.preventDefault();
+            }}
+          >
             {deal ? (
               <>
                 {isMobile ? (
