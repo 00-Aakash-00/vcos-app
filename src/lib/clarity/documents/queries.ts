@@ -29,10 +29,17 @@ export async function getClarityDocuments(
   const { data: uploads } = await supabase
     .from("clarity_documents")
     .select(
-      "id, filename, kind, doc_type, summary, analysis_status, content_type, content_length, parse_status, source_url, created_at",
+      "id, filename, kind, doc_type, summary, analysis_status, content_type, content_length, parse_status, source_url, created_at, source_attachment_id",
     )
     .eq("company_profile_id", companyProfileId)
     .order("created_at", { ascending: false });
+
+  // Attachments already promoted into the data room. Their clarity_documents row is the
+  // real one (it carries the doc type, summary and analysis); listing the inbound row
+  // beside it would show every emailed file twice.
+  const promoted = new Set(
+    (uploads ?? []).map((d) => d.source_attachment_id).filter((id): id is string => !!id),
+  );
 
   const docs: ClarityDoc[] = (uploads ?? []).map((d) => ({
     id: d.id,
@@ -57,6 +64,7 @@ export async function getClarityDocuments(
       .eq("message_id", messageId)
       .order("created_at", { ascending: false });
     for (const a of atts ?? []) {
+      if (promoted.has(a.id)) continue;
       docs.push({
         id: a.id,
         filename: a.filename,

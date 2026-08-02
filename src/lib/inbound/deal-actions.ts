@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
+import { promoteMessageAttachments } from "@/lib/clarity/documents/promote";
 import { ensureScoreQueued, kickScoreRun } from "@/lib/flow/score/run";
 import { getActiveContext } from "@/lib/funds/context";
 import type { Json } from "@/lib/supabase/database.types";
@@ -136,10 +137,19 @@ export async function updateProfileStatus(
   status: ReviewStatus,
 ): Promise<ActionResult> {
   const supabase = await createClient();
-  const { error } = await supabase.from("company_profiles").update({ status }).eq("id", profileId);
+  // .select("id") so an RLS-filtered no-op is a failure, not a silent success. Without
+  // it this reported ok on zero rows changed, and moveToDiligence would then promote
+  // attachments for a deal whose status never actually moved.
+  const { data, error } = await supabase
+    .from("company_profiles")
+    .update({ status })
+    .eq("id", profileId)
+    .select("id");
   if (error) return { ok: false, error: error.message };
+  if (!data?.length) return { ok: false, error: "Deal not found." };
   revalidatePath("/");
   revalidatePath("/clarity");
+  revalidatePath(`/clarity/${profileId}`);
   return { ok: true, data: undefined };
 }
 
@@ -147,7 +157,22 @@ export async function updateProfileStatus(
 // appears in Clarity (with its files). This is the persisted version of the old
 // local-only "move to diligence".
 export async function moveToDiligence(profileId: string): Promise<ActionResult> {
-  return updateProfileStatus(profileId, "diligence");
+  const result = await updateProfileStatus(profileId, "diligence");
+  if (!result.ok) return result;
+
+  // Materialise the email's attachments as real data-room documents. Off the critical
+  // path: the reviewer sees the deal move immediately, and the existing parse ->
+  // enrich -> rebuild-wiki pipeline picks the new rows up from there.
+  after(async () => {
+    try {
+      const { promoted } = await promoteMessageAttachments(profileId);
+      if (promoted > 0) revalidatePath(`/clarity/${profileId}`);
+    } catch (e) {
+      console.error("[flow] attachment promotion failed:", e);
+    }
+  });
+
+  return result;
 }
 
 // Delete an inbound deal entirely: the profile, its provenance message and

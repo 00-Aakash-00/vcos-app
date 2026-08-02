@@ -297,7 +297,9 @@ export async function rebuildCompanyWiki(companyProfileId: string): Promise<void
 
   const { data: rows } = await svc
     .from("clarity_documents")
-    .select("id, filename, doc_type, summary, analysis, analysis_status, source_url")
+    .select(
+      "id, filename, doc_type, summary, analysis, analysis_status, source_url, source_attachment_id",
+    )
     .eq("company_profile_id", companyProfileId)
     .eq("analysis_status", "done");
   const docs: WikiDoc[] = (rows ?? [])
@@ -315,15 +317,23 @@ export async function rebuildCompanyWiki(companyProfileId: string): Promise<void
       };
     });
 
+  // Email attachments the wiki knows only by NAME. Once an attachment is promoted into
+  // the data room its content is above, in `docs`, so naming it here again would list
+  // the deck twice and imply there is a source the model was not given.
+  const promoted = new Set(
+    (rows ?? []).map((r) => r.source_attachment_id).filter((id): id is string => !!id),
+  );
   let deckNames: string[] = [];
   if (profile.message_id) {
     const { data: atts } = await svc
       .from("inbound_attachments")
-      .select("filename, kind")
+      .select("id, filename, kind")
       .eq("message_id", profile.message_id)
       .eq("kind", "deck")
       .eq("parse_status", "parsed");
-    deckNames = (atts ?? []).map((a) => a.filename ?? "Pitch deck");
+    deckNames = (atts ?? [])
+      .filter((a) => !promoted.has(a.id))
+      .map((a) => a.filename ?? "Pitch deck");
   }
 
   // Read the existing wiki so we know whether there is content to preserve.
@@ -378,7 +388,7 @@ DATA-ROOM INDEX (use verbatim for the Data room section)
 ${index}
 
 PER-DOCUMENT DETAIL (the source summaries to compile the knowledge base from)
-${detail || "(no enriched uploads yet; the pitch deck is the only source)"}
+${detail || "(none — no document content has been supplied. Do not describe anything as coming from the pitch deck: its contents are NOT below. Write only what the company profile above supports, and say plainly that the data room has not been read yet.)"}
 
 Compile the company wiki now, following your section structure and grounding rules.`;
 

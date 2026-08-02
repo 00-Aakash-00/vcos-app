@@ -6,6 +6,31 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "14.5";
   };
+  graphql_public: {
+    Tables: {
+      [_ in never]: never;
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json;
+          operationName?: string;
+          query?: string;
+          variables?: Json;
+        };
+        Returns: Json;
+      };
+    };
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
   public: {
     Tables: {
       api_keys: {
@@ -215,6 +240,7 @@ export type Database = {
         Row: {
           analysis: Json | null;
           analysis_status: string;
+          bucket: string;
           company_profile_id: string;
           content_length: number | null;
           content_type: string | null;
@@ -229,6 +255,7 @@ export type Database = {
           markdown: string | null;
           parse_status: string;
           source: string;
+          source_attachment_id: string | null;
           source_url: string | null;
           storage_path: string | null;
           structured: Json | null;
@@ -238,6 +265,7 @@ export type Database = {
         Insert: {
           analysis?: Json | null;
           analysis_status?: string;
+          bucket?: string;
           company_profile_id: string;
           content_length?: number | null;
           content_type?: string | null;
@@ -252,6 +280,7 @@ export type Database = {
           markdown?: string | null;
           parse_status?: string;
           source?: string;
+          source_attachment_id?: string | null;
           source_url?: string | null;
           storage_path?: string | null;
           structured?: Json | null;
@@ -261,6 +290,7 @@ export type Database = {
         Update: {
           analysis?: Json | null;
           analysis_status?: string;
+          bucket?: string;
           company_profile_id?: string;
           content_length?: number | null;
           content_type?: string | null;
@@ -275,6 +305,7 @@ export type Database = {
           markdown?: string | null;
           parse_status?: string;
           source?: string;
+          source_attachment_id?: string | null;
           source_url?: string | null;
           storage_path?: string | null;
           structured?: Json | null;
@@ -296,11 +327,19 @@ export type Database = {
             referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "clarity_documents_source_attachment_id_fkey";
+            columns: ["source_attachment_id"];
+            isOneToOne: false;
+            referencedRelation: "inbound_attachments";
+            referencedColumns: ["id"];
+          },
         ];
       };
       company_profiles: {
         Row: {
           assigned_to: string | null;
+          attachments_promoted_at: string | null;
           business_model: string | null;
           company_name: string | null;
           created_at: string;
@@ -325,6 +364,7 @@ export type Database = {
         };
         Insert: {
           assigned_to?: string | null;
+          attachments_promoted_at?: string | null;
           business_model?: string | null;
           company_name?: string | null;
           created_at?: string;
@@ -349,6 +389,7 @@ export type Database = {
         };
         Update: {
           assigned_to?: string | null;
+          attachments_promoted_at?: string | null;
           business_model?: string | null;
           company_name?: string | null;
           created_at?: string;
@@ -3562,6 +3603,9 @@ export type CompositeTypes<
     : never;
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {
       fund_role: ["viewer", "member", "admin"],

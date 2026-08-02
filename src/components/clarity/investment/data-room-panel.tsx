@@ -59,6 +59,17 @@ function ParseState({ doc }: { doc: ClarityDoc }) {
       />
     );
   }
+  // 'skipped' is terminal, not in-flight: inbound deliberately does not parse this
+  // format. Without its own case it fell into the catch-all below and spun a "Parsing"
+  // spinner forever on every emailed non-deck.
+  if (doc.parseStatus === "skipped") {
+    return (
+      <StatusChip
+        icon={<FileText size={12} strokeWidth={1.5} aria-hidden="true" />}
+        label="Not parsed"
+      />
+    );
+  }
   if (doc.parseStatus !== "parsed") {
     return <StatusChip icon={spinner} label="Parsing" />;
   }

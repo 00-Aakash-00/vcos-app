@@ -8,6 +8,7 @@ import {
   runDueDiligence,
 } from "@/lib/clarity/dd/orchestrate";
 import { processClarityDocument } from "@/lib/clarity/documents/actions";
+import { promotePendingAttachments } from "@/lib/clarity/documents/promote";
 import { processPendingDealScores, runDealScore } from "@/lib/flow/score/run";
 
 // DD run worker + cron safety-net. Excluded from the auth proxy (api/cron/*),
@@ -30,12 +31,13 @@ export async function GET(req: Request): Promise<Response> {
     // DD runs, document understanding (enrichment + wiki), chat turns, and
     // Flow thesis-fit scores share this tick (scores are short runs; split into
     // their own cron route if contention ever shows).
-    const [runs, docs, chat, scores, sites, reparse] = await Promise.all([
+    const [runs, docs, chat, scores, sites, promotions, reparse] = await Promise.all([
       processPendingRuns(),
       processPendingDocs(),
       processPendingChatTurns(),
       processPendingDealScores(),
       ingestPendingSites(),
+      promotePendingAttachments(),
       claimStuckParseDocs(),
     ]);
     // Re-kick documents stuck in parsing off the response's critical path (a parse can
@@ -52,6 +54,7 @@ export async function GET(req: Request): Promise<Response> {
       chatProcessed: chat.processed,
       scoresProcessed: scores.processed,
       sitesIngested: sites.ingested,
+      attachmentsPromoted: promotions.promoted,
       reparsed: reparse,
     });
   } catch (e) {

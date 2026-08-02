@@ -384,19 +384,30 @@ export async function processClarityDocument(documentId: string): Promise<void> 
     }
     return true;
   };
-  const scheduleEnrich = () =>
-    after(() =>
-      enrichClarityDocument(documentId).catch((e) => console.error("[clarity] enrich failed:", e)),
-    );
+  // after() throws outside a request scope (a script, a plain node context). This runs
+  // inside the try below, where that throw would land in the catch and markFailed would
+  // overwrite the parse_status:'parsed' just written — a successful parse recorded as a
+  // failure. Guarded, so a non-request caller enriches inline instead.
+  const scheduleEnrich = () => {
+    const enrich = () =>
+      enrichClarityDocument(documentId).catch((e) => console.error("[clarity] enrich failed:", e));
+    try {
+      after(enrich);
+    } catch {
+      void enrich();
+    }
+  };
 
   const { data: doc } = await svc
     .from("clarity_documents")
-    .select("id, filename, content_type, storage_path, doc_type")
+    .select("id, filename, content_type, storage_path, doc_type, bucket")
     .eq("id", documentId)
     .maybeSingle();
   if (!doc?.storage_path) return;
   try {
-    const { data: blob, error } = await svc.storage.from(BUCKET).download(doc.storage_path);
+    // doc.bucket, not BUCKET: a promoted email attachment's bytes live in the inbound
+    // bucket. Reading the wrong one would 404 and mark a perfectly good file failed.
+    const { data: blob, error } = await svc.storage.from(doc.bucket).download(doc.storage_path);
     if (error || !blob) throw new Error("Could not download the uploaded file.");
     const bytes = Buffer.from(await blob.arrayBuffer());
     const strategy = detectStrategy(doc.filename ?? "", doc.content_type);
@@ -473,13 +484,13 @@ export async function getClarityDocumentUrl(documentId: string): Promise<ActionR
   const supabase = await createClient();
   const { data: doc, error } = await supabase
     .from("clarity_documents")
-    .select("storage_path")
+    .select("storage_path, bucket")
     .eq("id", documentId)
     .maybeSingle();
   if (error || !doc?.storage_path) return { ok: false, error: "Document not found." };
   const svc = createServiceClient();
   const { data: signed, error: sErr } = await svc.storage
-    .from(BUCKET)
+    .from(doc.bucket)
     .createSignedUrl(doc.storage_path, 300);
   if (sErr || !signed) return { ok: false, error: "Could not create a link." };
   return { ok: true, data: signed.signedUrl };
@@ -551,13 +562,17 @@ export async function getClarityDocumentPreview(
 
   const { data: doc, error } = await supabase
     .from("clarity_documents")
-    .select("filename, content_type, doc_type, markdown, structured, storage_path, source_url")
+    .select(
+      "filename, content_type, doc_type, markdown, structured, storage_path, source_url, bucket",
+    )
     .eq("id", documentId)
     .maybeSingle();
   if (error || !doc) return { ok: false, error: "Document not found." };
   let url: string | null = null;
   if (doc.storage_path) {
-    const { data: signed } = await svc.storage.from(BUCKET).createSignedUrl(doc.storage_path, 300);
+    const { data: signed } = await svc.storage
+      .from(doc.bucket)
+      .createSignedUrl(doc.storage_path, 300);
     url = signed?.signedUrl ?? null;
   }
   const structured = asStructured(doc.structured);
@@ -585,11 +600,16 @@ export async function deleteClarityDocument(
   const svc = createServiceClient();
   const { data: doc } = await svc
     .from("clarity_documents")
-    .select("storage_path")
+    .select("storage_path, bucket")
     .eq("id", documentId)
     .eq("company_profile_id", companyProfileId)
     .maybeSingle();
-  if (doc?.storage_path) await svc.storage.from(BUCKET).remove([doc.storage_path]);
+  // Only remove bytes we own. A promoted email attachment is a POINTER at the inbound
+  // bucket, so deleting the data-room row must never destroy the email's copy — the
+  // reviewer would lose the original from Flow too.
+  if (doc?.storage_path && doc.bucket === BUCKET) {
+    await svc.storage.from(BUCKET).remove([doc.storage_path]);
+  }
   await svc.from("clarity_documents").delete().eq("id", documentId);
   // The data-room index changed, so recompile the company wiki. Mark it refreshing
   // now (no-op if none exists yet) so this request's refresh shows the Wiki updating.

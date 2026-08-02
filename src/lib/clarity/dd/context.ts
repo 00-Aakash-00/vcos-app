@@ -105,9 +105,17 @@ export async function loadCompanyContext(
   // Uploaded data-room + research docs (parsed to markdown).
   const { data: uploads } = await svc
     .from("clarity_documents")
-    .select("id, filename, kind, doc_type, summary, markdown, structured, source_url")
+    .select(
+      "id, filename, kind, doc_type, summary, markdown, structured, source_url, source_attachment_id",
+    )
     .eq("company_profile_id", profile.id)
     .eq("parse_status", "parsed");
+  // Attachments already promoted AND parsed here. Built from this parsed-only query on
+  // purpose: a promoted row that has not finished parsing must NOT hide the original
+  // attachment below, or the agents would lose the deck entirely while it is in flight.
+  const promoted = new Set(
+    (uploads ?? []).map((d) => d.source_attachment_id).filter((id): id is string => !!id),
+  );
   for (const d of uploads ?? []) {
     const structured = asStructured(d.structured);
     if (d.markdown?.trim() || structured) {
@@ -131,6 +139,7 @@ export async function loadCompanyContext(
       .eq("message_id", profile.messageId)
       .eq("parse_status", "parsed");
     for (const a of atts ?? []) {
+      if (promoted.has(a.id)) continue;
       if (a.markdown?.trim()) {
         docs.set(a.id, {
           filename: a.filename,
