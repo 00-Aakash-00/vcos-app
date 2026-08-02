@@ -2,6 +2,7 @@
 
 import { ExternalLink, FileText, Loader2, TriangleAlert, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { monoFont } from "@/lib/brand-styles";
 import {
@@ -23,6 +24,11 @@ function isWebImage(contentType: string | null, filename: string | null): boolea
   return /\.(png|jpe?g|gif|webp|bmp)$/i.test(filename ?? "");
 }
 
+// Everything the previewer actually reads. Narrower than ClarityDoc so Flow can open an
+// emailed attachment (an inbound_attachments row, which has no summary/analysis) through
+// the same component rather than a second, poorer viewer.
+export type PreviewDoc = Pick<ClarityDoc, "id" | "source" | "filename" | "docType" | "parseStatus">;
+
 // In-app preview for a single data-room document. Spreadsheets render as a sheet-tabbed
 // table from the exact cells, PDFs and images render inline, and Office/text render as
 // Markdown. Centered modal with an emil-correct enter/exit (scale + opacity, strong
@@ -32,12 +38,12 @@ export function DocumentPreview({
   open,
   onClose,
 }: {
-  doc: ClarityDoc | null;
+  doc: PreviewDoc | null;
   open: boolean;
   onClose: () => void;
 }) {
   // The doc currently on screen (retained through the exit animation after `doc` clears).
-  const [active, setActive] = useState<ClarityDoc | null>(null);
+  const [active, setActive] = useState<PreviewDoc | null>(null);
   const [shown, setShown] = useState(false);
   const [data, setData] = useState<DocumentPreviewData | null>(null);
   const [loading, setLoading] = useState(false);
@@ -102,14 +108,23 @@ export function DocumentPreview({
     if (target) window.open(target, "_blank", "noopener,noreferrer");
   };
 
-  return (
+  if (typeof document === "undefined") return null;
+
+  // Portalled to <body> with pointer-events re-enabled and pointerdown stopped in capture.
+  // Opened from the Flow drawer, whose vaul Drawer.Root is modal, Radix sets
+  // `pointer-events: none` on <body> and aria-hides the app root; rendered in place this
+  // inherits both, so every control here goes click-dead and the click lands on the page
+  // behind, dismissing the drawer instead. Harmless on the Clarity data room, which has
+  // no such ancestor.
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-label={`Preview ${filename}`}
       onClick={onClose}
+      onPointerDownCapture={(e) => e.stopPropagation()}
       className={`fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-3 transition-opacity duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-opacity sm:p-6 ${
-        shown ? "opacity-100" : "pointer-events-none opacity-0"
+        shown ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
       }`}
     >
       {/* biome-ignore lint/a11y/noStaticElementInteractions: stops backdrop close from firing on inner clicks */}
@@ -173,7 +188,8 @@ export function DocumentPreview({
           />
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -193,7 +209,7 @@ function PreviewBody({
   filename,
   onOpenOriginal,
 }: {
-  doc: ClarityDoc;
+  doc: PreviewDoc;
   data: DocumentPreviewData | null;
   loading: boolean;
   failed: boolean;

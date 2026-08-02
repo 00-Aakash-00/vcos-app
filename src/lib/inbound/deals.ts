@@ -31,6 +31,8 @@ export interface InboundAttachmentRef {
   contentLength: number | null;
   kind: string;
   storagePath: string | null;
+  /** queued | parsing | parsed | skipped | failed. Drives the "still reading" preview state. */
+  parseStatus: string;
 }
 
 export type DealSource = "email" | "manual" | "website" | "api";
@@ -59,7 +61,10 @@ export interface InboundDeal {
   fieldsGrounded: number;
   fieldsTotal: number;
   status: InboundStatus;
+  /** When the PROFILE was created. Sorting and the drawer header both key off this. */
   receivedAt: string;
+  /** When the email actually arrived. Null for manually added deals. */
+  messageReceivedAt: string | null;
   fromName: string | null;
   fromEmail: string | null;
   subject: string | null;
@@ -71,7 +76,7 @@ export interface InboundDeal {
 }
 
 const SELECT =
-  "id, message_id, source, company_name, website, domain, elevator_pitch, industry, business_model, stage, location, people, forwarding_chain, fields, extraction, status, created_at, assigned_to, inbound_messages(from_name, from_email, subject), deal_scores(status, score, band, coverage_pct, summary_line, dimensions, anti_thesis, rationale, pass_note, finished_at, rubric_version)";
+  "id, message_id, source, company_name, website, domain, elevator_pitch, industry, business_model, stage, location, people, forwarding_chain, fields, extraction, status, created_at, assigned_to, inbound_messages(from_name, from_email, subject, received_at), deal_scores(status, score, band, coverage_pct, summary_line, dimensions, anti_thesis, rationale, pass_note, finished_at, rubric_version)";
 
 type Row = {
   id: string;
@@ -97,6 +102,7 @@ type Row = {
     from_name: string | null;
     from_email: string | null;
     subject: string | null;
+    received_at: string | null;
   } | null;
 };
 
@@ -162,6 +168,7 @@ function rowToDeal(row: Row, attachments: InboundAttachmentRef[] = []): InboundD
     fieldsTotal: PROFILE_FIELD_KEYS.length,
     status: row.status as InboundStatus,
     receivedAt: row.created_at,
+    messageReceivedAt: row.inbound_messages?.received_at ?? null,
     fromName: row.inbound_messages?.from_name ?? null,
     fromEmail: row.inbound_messages?.from_email ?? null,
     subject: row.inbound_messages?.subject ?? null,
@@ -232,45 +239,65 @@ async function scopedDeals(statuses: string[] | null): Promise<InboundDeal[]> {
   return (data as unknown as Row[]).map((r) => hydrate(rowToDeal(r)));
 }
 
-// Everything that should appear in Flow (excludes only in-progress/failed).
-export const getInboundDeals = cache(
-  (): Promise<InboundDeal[]> => scopedDeals(["extracted", "reviewing", "diligence", "passed"]),
-);
+const ATTACHMENT_SELECT =
+  "id, message_id, filename, content_type, content_length, kind, storage_path, parse_status";
 
-// Diligence items for Clarity, with their stored attachments.
-export const getDiligenceDeals = cache(async (): Promise<InboundDeal[]> => {
-  const deals = await scopedDeals(["diligence"]);
-  if (deals.length === 0) return deals;
-  const supabase = await createClient();
+function toAttachmentRef(a: {
+  id: string;
+  filename: string | null;
+  content_type: string | null;
+  content_length: number | null;
+  kind: string;
+  storage_path: string | null;
+  parse_status: string;
+}): InboundAttachmentRef {
+  return {
+    id: a.id,
+    filename: a.filename,
+    contentType: a.content_type,
+    contentLength: a.content_length,
+    kind: a.kind,
+    storagePath: a.storage_path,
+    parseStatus: a.parse_status,
+  };
+}
+
+// Hydrate every deal's email attachments in one batched query. Flow used to skip
+// this entirely, so deal.attachments was always [] and the drawer's Attachments
+// section could never render, even though it was fully built. Ordered oldest-first
+// so the list is stable across the 5s refresh poll and React keys do not churn.
+async function withAttachments(deals: InboundDeal[]): Promise<InboundDeal[]> {
   const messageIds = deals.map((d) => d.messageId).filter((id): id is string => !!id);
+  if (messageIds.length === 0) return deals;
+  const supabase = await createClient();
   const { data: atts } = await supabase
     .from("inbound_attachments")
-    .select("id, message_id, filename, content_type, content_length, kind, storage_path")
-    .in("message_id", messageIds);
+    .select(ATTACHMENT_SELECT)
+    .in("message_id", messageIds)
+    .order("created_at", { ascending: true });
   const byMessage = new Map<string, InboundAttachmentRef[]>();
   for (const a of atts ?? []) {
     const list = byMessage.get(a.message_id) ?? [];
-    list.push({
-      id: a.id,
-      filename: a.filename,
-      contentType: a.content_type,
-      contentLength: a.content_length,
-      kind: a.kind,
-      storagePath: a.storage_path,
-    });
+    list.push(toAttachmentRef(a));
     byMessage.set(a.message_id, list);
   }
   return deals.map((d) => ({
     ...d,
     attachments: d.messageId ? (byMessage.get(d.messageId) ?? []) : [],
   }));
-});
+}
 
-// Companies already promoted to the portfolio ("Track in Pulse" sets this status).
-// They leave Flow and the diligence queue, but their data room, DD run, memo and wiki
-// all live on in Clarity, so Clarity lists them back under their own tab. Kept out of
-// the InboundStatus union: that vocabulary (and its status pill) covers the
-// pre-investment funnel only.
+// Everything that should appear in Flow (excludes only in-progress/failed).
+export const getInboundDeals = cache(
+  async (): Promise<InboundDeal[]> =>
+    withAttachments(await scopedDeals(["extracted", "reviewing", "diligence", "passed"])),
+);
+
+// Diligence items for Clarity, with their stored attachments.
+export const getDiligenceDeals = cache(
+  async (): Promise<InboundDeal[]> => withAttachments(await scopedDeals(["diligence"])),
+);
+
 export const getPortfolioDeals = cache((): Promise<InboundDeal[]> => scopedDeals(["in_portfolio"]));
 
 // A single investment by id, with its attachments. RLS scopes visibility; used by
@@ -287,16 +314,10 @@ export const getDiligenceDeal = cache(async (profileId: string): Promise<Inbound
   if (deal.messageId) {
     const { data: atts } = await supabase
       .from("inbound_attachments")
-      .select("id, message_id, filename, content_type, content_length, kind, storage_path")
-      .eq("message_id", deal.messageId);
-    deal.attachments = (atts ?? []).map((a) => ({
-      id: a.id,
-      filename: a.filename,
-      contentType: a.content_type,
-      contentLength: a.content_length,
-      kind: a.kind,
-      storagePath: a.storage_path,
-    }));
+      .select(ATTACHMENT_SELECT)
+      .eq("message_id", deal.messageId)
+      .order("created_at", { ascending: true });
+    deal.attachments = (atts ?? []).map(toAttachmentRef);
   }
   return deal;
 });

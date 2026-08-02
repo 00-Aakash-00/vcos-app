@@ -1,10 +1,5 @@
 import type { DealFit } from "@/lib/flow/score/types";
-import type {
-  DealSource,
-  InboundAttachmentRef,
-  InboundDeal,
-  InboundStatus,
-} from "@/lib/inbound/deals";
+import type { DealSource, InboundDeal, InboundStatus } from "@/lib/inbound/deals";
 import type { Cell, CompanyProfileCells, FieldStatus } from "@/lib/inbound/types";
 
 // Presentation helpers shared by the inbound Flow + Clarity surfaces. Kept tiny
@@ -225,12 +220,4 @@ export const EDIT_FIELDS: EditFieldConfig[] = [
 // with ", "; numbers stringify; missing -> ""). Mirrors how saveProfileEdits parses.
 export function cellEditValue(cell: Cell<unknown> | undefined): string {
   return cellText(cell) ?? "";
-}
-
-// True when the attachment should preview inline (browsers render PDFs in an iframe;
-// other formats like .pptx cannot be shown inline).
-export function isPdfAttachment(att: Pick<InboundAttachmentRef, "contentType" | "filename">) {
-  const type = att.contentType?.toLowerCase() ?? "";
-  const name = att.filename?.toLowerCase() ?? "";
-  return type.includes("pdf") || name.endsWith(".pdf");
 }

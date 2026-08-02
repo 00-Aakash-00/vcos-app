@@ -104,7 +104,12 @@ function stripTrailingMeta(s: string): string {
 
 // Minimal HTML -> text for when only an HTML body is present. Not a full parser;
 // enough to surface quoted "From:" lines for chain reconstruction.
-function stripHtml(html: string): string {
+//
+// Exported because it is the only stripper here that preserves line breaks, which
+// makes it the one usable for DISPLAY. (stripHtmlBasic in actions.ts collapses every
+// newline into a space; it feeds the extractor and must stay that way.) The drawer's
+// email view reuses this rather than adding a fourth stripper to the codebase.
+export function stripHtml(html: string): string {
   return html
     .replace(/<style[\s\S]*?<\/style>/gi, " ")
     .replace(/<script[\s\S]*?<\/script>/gi, " ")

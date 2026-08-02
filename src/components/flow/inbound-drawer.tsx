@@ -6,15 +6,19 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Drawer } from "vaul";
 import { AttachmentRow } from "@/components/clarity/attachment-download";
-import { DocumentViewer } from "@/components/clarity/document-viewer";
+import { DocumentPreview } from "@/components/clarity/investment/document-preview";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Modal } from "@/components/ui/modal";
 import { TextField } from "@/components/ui/text-field";
 import { Textarea } from "@/components/ui/textarea";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { monoFont } from "@/lib/brand-styles";
+import { detectDocType } from "@/lib/clarity/documents/doc-types";
 import {
   deleteInboundDeal,
+  getOriginalEmail,
   moveToDiligence as moveToDiligenceAction,
+  type OriginalEmail,
   saveProfileEdits,
   updateProfileStatus,
 } from "@/lib/inbound/deal-actions";
@@ -165,6 +169,38 @@ function ForwardingChain({ deal }: { deal: InboundDeal }) {
   );
 }
 
+// Full received timestamp for the email modal. formatReceived is "Jul 30" — right for
+// a dense list row, but the email view is where the exact arrival time matters. Locale
+// is pinned so this never depends on the viewer's machine.
+function formatTimestamp(iso: string | null): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+// One label/value row in the original-email modal. Mono label, plain value.
+function EmailMetaRow({ label, value }: { label: string; value: string | null }) {
+  if (!value) return null;
+  return (
+    <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-4">
+      <dt
+        className="shrink-0 text-[10px] uppercase tracking-[0.2em] text-black/45 sm:w-20 sm:pt-0.5"
+        style={monoFont}
+      >
+        {label}
+      </dt>
+      <dd className="min-w-0 break-words text-sm text-black/80">{value}</dd>
+    </div>
+  );
+}
+
 // Edit-mode form: every editable field as an input (missing fields show empty, so
 // the reviewer can ADD information). Controlled by the `draft` record; the parent
 // owns save/cancel.
@@ -226,6 +262,11 @@ export function InboundDrawer({
   const seedRef = useRef<Record<string, string>>({});
   const [viewerAttachment, setViewerAttachment] = useState<InboundAttachmentRef | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  // The original email is fetched only when the reviewer asks for it: bodies would
+  // otherwise ride the whole Flow list, which re-fetches every 5s while scores settle.
+  const [emailOpen, setEmailOpen] = useState(false);
+  const [email, setEmail] = useState<OriginalEmail | null>(null);
+  const [emailState, setEmailState] = useState<"idle" | "loading" | "loaded" | "failed">("idle");
 
   const cells: CompanyProfileCells | null = deal?.cells ?? null;
 
@@ -235,7 +276,25 @@ export function InboundDrawer({
   useEffect(() => {
     setEditing(false);
     setDraft({});
+    setEmailOpen(false);
+    setEmail(null);
+    setEmailState("idle");
   }, [deal?.id, open]);
+
+  async function openEmail() {
+    if (!deal) return;
+    setEmailOpen(true);
+    if (emailState === "loaded" || emailState === "loading") return;
+    setEmailState("loading");
+    const res = await getOriginalEmail(deal.id);
+    if (res.ok) {
+      setEmail(res.data);
+      setEmailState("loaded");
+    } else {
+      setEmailState("failed");
+      toast.error(res.error);
+    }
+  }
 
   function startEditing() {
     const seed: Record<string, string> = {};
@@ -492,7 +551,51 @@ export function InboundDrawer({
                         ))}
                       </dl>
 
-                      {/* Attachments (Clarity case): View opens the document viewer. */}
+                      {/* The email this deal arrived on. From/subject/date come from
+                          the already-loaded list row, so this paints with no fetch;
+                          the body is pulled only when "View original" is pressed. */}
+                      {deal.messageId ? (
+                        <div className="border-b border-dashed border-black/25 px-5 py-5">
+                          <p
+                            className="mb-3 text-[10px] uppercase tracking-[0.25em] text-black/45"
+                            style={monoFont}
+                          >
+                            {deal.source === "email" ? "Original email" : "Submission"}
+                          </p>
+                          <div className="flex flex-col gap-2.5">
+                            <div className="flex flex-col">
+                              <span className="text-sm text-black">
+                                {deal.fromName ?? deal.fromEmail ?? "Unknown sender"}
+                              </span>
+                              {deal.fromEmail ? (
+                                <span className="text-[11px] text-black/50" style={monoFont}>
+                                  {deal.fromEmail}
+                                </span>
+                              ) : null}
+                            </div>
+                            {deal.subject ? (
+                              <p className="line-clamp-2 text-sm text-black/75">{deal.subject}</p>
+                            ) : null}
+                            <div className="flex items-center justify-between gap-3">
+                              <span
+                                className="text-[11px] text-black/45 tabular-nums"
+                                style={monoFont}
+                              >
+                                {formatReceived(deal.messageReceivedAt ?? deal.receivedAt)}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={openEmail}
+                                className="inline-flex h-7 items-center rounded-md px-2 text-[11px] font-medium text-black/55 transition-[transform,color] hover:text-black active:scale-[0.98]"
+                              >
+                                View original
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ) : null}
+
+                      {/* Attachments: View opens the document viewer. */}
                       {deal.attachments.length > 0 ? (
                         <div className="border-b border-dashed border-black/25 px-5 py-5">
                           <p
@@ -626,11 +729,95 @@ export function InboundDrawer({
         </Drawer.Portal>
       </Drawer.Root>
 
-      <DocumentViewer
-        attachment={viewerAttachment}
+      {/* Same previewer the data room uses, so an emailed PPTX/Keynote deck shows its
+          parsed text here too instead of "no preview for this format". `source: "deck"`
+          routes the fetch at inbound_attachments. */}
+      <DocumentPreview
+        doc={
+          viewerAttachment
+            ? {
+                id: viewerAttachment.id,
+                source: "deck",
+                filename: viewerAttachment.filename,
+                docType: detectDocType(
+                  viewerAttachment.filename ?? "",
+                  viewerAttachment.contentType,
+                ),
+                parseStatus: viewerAttachment.parseStatus,
+              }
+            : null
+        }
         open={viewerAttachment !== null}
         onClose={() => setViewerAttachment(null)}
       />
+
+      {/* The email body, on demand. The shared Modal portals to <body> with
+          pointer-events re-enabled, so it is usable from inside the vaul drawer. */}
+      <Modal
+        open={emailOpen}
+        onClose={() => setEmailOpen(false)}
+        eyebrow="VCOS / FLOW"
+        title={email?.subject ?? deal?.subject ?? "Original email"}
+        widthClassName="max-w-2xl"
+      >
+        {emailState === "loading" ? (
+          <p className="text-sm text-black/45">Loading…</p>
+        ) : emailState === "failed" ? (
+          <p className="text-sm text-black/55">
+            This email couldn’t be loaded. It may have been deleted.
+          </p>
+        ) : email === null ? (
+          <p className="text-sm text-black/55">
+            This deal was added without an email, so there is nothing to show here.
+          </p>
+        ) : (
+          <div className="flex flex-col gap-5">
+            <dl className="flex flex-col gap-2 border-b border-dashed border-black/25 pb-5">
+              <EmailMetaRow
+                label="From"
+                value={
+                  email.fromName && email.fromEmail
+                    ? `${email.fromName} · ${email.fromEmail}`
+                    : (email.fromName ?? email.fromEmail)
+                }
+              />
+              <EmailMetaRow label="To" value={email.toAddrs.join(", ") || null} />
+              {email.ccAddrs.length > 0 ? (
+                <EmailMetaRow label="Cc" value={email.ccAddrs.join(", ")} />
+              ) : null}
+              <EmailMetaRow label="Received" value={formatTimestamp(email.receivedAt)} />
+            </dl>
+
+            {email.bodyLead ? (
+              <p className="whitespace-pre-wrap text-sm leading-relaxed text-black/80">
+                {email.bodyLead}
+              </p>
+            ) : (
+              <p className="text-sm text-black/45">This email had no text body.</p>
+            )}
+
+            {email.bodyQuoted ? (
+              <div className="border-black/15 border-l-2 pl-4">
+                <p
+                  className="mb-2 text-[10px] uppercase tracking-[0.25em] text-black/40"
+                  style={monoFont}
+                >
+                  Forwarded thread
+                </p>
+                <p className="whitespace-pre-wrap text-sm leading-relaxed text-black/55">
+                  {email.bodyQuoted}
+                </p>
+              </div>
+            ) : null}
+
+            {email.truncated ? (
+              <p className="text-xs text-black/40" style={monoFont}>
+                Truncated — this email is longer than what is stored.
+              </p>
+            ) : null}
+          </div>
+        )}
+      </Modal>
 
       <ConfirmDialog
         open={confirmingDelete}

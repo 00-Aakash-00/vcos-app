@@ -3,9 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { ensureScoreQueued, kickScoreRun } from "@/lib/flow/score/run";
+import { getActiveContext } from "@/lib/funds/context";
 import type { Json } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
+import { stripHtml } from "./forwarding";
 
 export type ActionResult<T = undefined> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -221,17 +223,24 @@ export async function deleteInboundDeal(profileId: string): Promise<ActionResult
   return { ok: true, data: undefined };
 }
 
-// Short-lived signed URL to download a stored attachment in Clarity. The
-// authenticated select enforces RLS (the caller must be able to see the parent
-// message); the private bucket URL is then minted with the service client.
+// Short-lived signed URL to download a stored attachment. The authenticated select
+// enforces RLS, but RLS admits the caller's personal rows AND every fund they belong
+// to, so it is a visibility boundary and not a workspace one. Narrow to the ACTIVE
+// workspace as well: this action just became reachable from Flow, where the drawer is
+// always rendered inside one specific workspace's chrome.
 export async function getAttachmentUrl(attachmentId: string): Promise<ActionResult<string>> {
   const supabase = await createClient();
+  const { context } = await getActiveContext();
   const { data: att, error } = await supabase
     .from("inbound_attachments")
-    .select("storage_path")
+    .select("storage_path, inbound_messages!inner(user_id, fund_id)")
     .eq("id", attachmentId)
     .maybeSingle();
   if (error || !att?.storage_path) return { ok: false, error: "Attachment not found." };
+  const owner = att.inbound_messages as unknown as { fund_id: string | null } | null;
+  const inScope =
+    context.kind === "fund" ? owner?.fund_id === context.fund.id : owner?.fund_id == null;
+  if (!inScope) return { ok: false, error: "Attachment not found." };
 
   const svc = createServiceClient();
   const { data: signed, error: signErr } = await svc.storage
@@ -239,4 +248,92 @@ export async function getAttachmentUrl(attachmentId: string): Promise<ActionResu
     .createSignedUrl(att.storage_path, 300);
   if (signErr || !signed) return { ok: false, error: "Could not create a download link." };
   return { ok: true, data: signed.signedUrl };
+}
+
+/** The email a deal arrived on, loaded only when the drawer asks for it. */
+export interface OriginalEmail {
+  source: string;
+  fromName: string | null;
+  fromEmail: string | null;
+  toAddrs: string[];
+  ccAddrs: string[];
+  subject: string | null;
+  receivedAt: string | null;
+  /** The sender's own words: everything above the first forwarding marker. */
+  bodyLead: string | null;
+  /** The quoted trail beneath the marker, or null when the mail was not forwarded. */
+  bodyQuoted: string | null;
+  /** True when body_text was empty and this was derived from body_html. */
+  fromHtml: boolean;
+  truncated: boolean;
+}
+
+// Body cap, matching the storage cap Pulse already applies at intake.
+const EMAIL_BODY_CAP = 100_000;
+
+// Split a forwarded mail into the forwarder's own words and the quoted trail. The
+// forwarder's line above the marker ("I led their pre-seed, worth 30 minutes") is
+// usually the highest-signal sentence in a warm intro, so both halves are returned
+// and the UI shows them together rather than hiding one.
+function splitForwarded(text: string): { lead: string; quoted: string | null } {
+  const marker = text.search(/^\s*(-{2,}\s*forwarded message\s*-{2,}|On .{1,260}\bwrote\b\s*:)/im);
+  if (marker <= 0) return { lead: text, quoted: null };
+  return { lead: text.slice(0, marker).trim(), quoted: text.slice(marker).trim() || null };
+}
+
+// The original email behind a deal, for the Flow drawer. Keyed on the PROFILE id and
+// narrowed to the active workspace: RLS alone would let a deal from another fund the
+// caller belongs to render inside this one's chrome.
+export async function getOriginalEmail(
+  profileId: string,
+): Promise<ActionResult<OriginalEmail | null>> {
+  const supabase = await createClient();
+  const { context } = await getActiveContext();
+  let query = supabase
+    .from("company_profiles")
+    .select(
+      "message_id, source, inbound_messages(from_name, from_email, to_addrs, cc_addrs, subject, body_text, body_html, received_at)",
+    )
+    .eq("id", profileId);
+  query =
+    context.kind === "fund" ? query.eq("fund_id", context.fund.id) : query.is("fund_id", null);
+  const { data, error } = await query.maybeSingle();
+  if (error || !data) return { ok: false, error: "Deal not found." };
+
+  const m = data.inbound_messages as unknown as {
+    from_name: string | null;
+    from_email: string | null;
+    to_addrs: string[] | null;
+    cc_addrs: string[] | null;
+    subject: string | null;
+    body_text: string | null;
+    body_html: string | null;
+    received_at: string | null;
+  } | null;
+  if (!m) return { ok: true, data: null };
+
+  const fromHtml = !m.body_text?.trim() && !!m.body_html?.trim();
+  const raw = (m.body_text?.trim() ? m.body_text : fromHtml ? stripHtml(m.body_html ?? "") : "")
+    .replace(/\r\n/g, "\n")
+    .trim();
+  const truncated = raw.length > EMAIL_BODY_CAP;
+  const body = truncated ? raw.slice(0, EMAIL_BODY_CAP) : raw;
+  const { lead, quoted } = body ? splitForwarded(body) : { lead: "", quoted: null };
+
+  return {
+    ok: true,
+    data: {
+      source: data.source,
+      fromName: m.from_name,
+      fromEmail: m.from_email,
+      toAddrs: m.to_addrs ?? [],
+      ccAddrs: m.cc_addrs ?? [],
+      subject: m.subject,
+      receivedAt: m.received_at,
+      bodyLead: lead || null,
+      bodyQuoted: quoted,
+      fromHtml,
+      truncated,
+    },
+  };
 }

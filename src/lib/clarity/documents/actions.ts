@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
+import { getActiveContext } from "@/lib/funds/context";
 import { getParseMarkdown, getParseStatus, startParseJob } from "@/lib/inbound/llamaparse";
 import { getPageContents } from "@/lib/inbound/search";
 import { assertSafeUrl, safeFetch } from "@/lib/inbound/ssrf";
@@ -513,12 +514,20 @@ export async function getClarityDocumentPreview(
   const svc = createServiceClient();
 
   if (source === "deck") {
+    // Scoped to the active workspace, not RLS alone: the Flow drawer now opens this by
+    // attachment id, and RLS would happily render a deal from another fund the caller
+    // belongs to inside this fund's chrome. Matches getAttachmentUrl.
+    const { context } = await getActiveContext();
     const { data: att, error } = await supabase
       .from("inbound_attachments")
-      .select("filename, content_type, markdown, storage_path")
+      .select("filename, content_type, markdown, storage_path, inbound_messages!inner(fund_id)")
       .eq("id", documentId)
       .maybeSingle();
     if (error || !att) return { ok: false, error: "Attachment not found." };
+    const ownerFund = (att.inbound_messages as unknown as { fund_id: string | null } | null)
+      ?.fund_id;
+    const inScope = context.kind === "fund" ? ownerFund === context.fund.id : ownerFund == null;
+    if (!inScope) return { ok: false, error: "Attachment not found." };
     let url: string | null = null;
     if (att.storage_path) {
       const { data: signed } = await svc.storage
