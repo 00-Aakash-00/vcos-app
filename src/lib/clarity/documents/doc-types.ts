@@ -172,6 +172,22 @@ export function detectDocType(filename: string, contentType?: string | null): Do
   return "other";
 }
 
+// Doc type for an EMAIL attachment. Filename heuristics first (a "SAFE.pdf" emailed
+// alongside the deck is legal, not a deck), falling back to pitch_deck only when the
+// heuristic gives up and inbound tagged this one as the deck. That fallback alone would
+// be wrong: isDeckLike counts any PDF as a deck, so it would file every emailed SAFE
+// under pitch_deck. Shared by promotion and the Flow drawer so a deck is labelled the
+// same in the data room and in Flow.
+export function attachmentDocType(
+  filename: string | null,
+  contentType: string | null,
+  kind: string,
+): DocType {
+  const detected = detectDocType(filename ?? "", contentType);
+  if (detected !== "other") return detected;
+  return kind === "deck" ? "pitch_deck" : "other";
+}
+
 // LlamaParse `parsing_instruction` per type for the RICH path. `undefined` => let
 // startParseJob use its built-in deck instruction (so pitch decks keep that wording
 // without duplicating it across the inbound + clarity layers).

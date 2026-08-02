@@ -13,7 +13,7 @@ import { TextField } from "@/components/ui/text-field";
 import { Textarea } from "@/components/ui/textarea";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { monoFont } from "@/lib/brand-styles";
-import { detectDocType } from "@/lib/clarity/documents/doc-types";
+import { attachmentDocType } from "@/lib/clarity/documents/doc-types";
 import {
   deleteInboundDeal,
   getOriginalEmail,
@@ -29,6 +29,7 @@ import { type AssignableMember, FitPanel } from "./fit-panel";
 import {
   cellEditValue,
   cellText,
+  DASH,
   DRAWER_FIELDS,
   EDIT_FIELDS,
   formatConfidence,
@@ -169,20 +170,15 @@ function ForwardingChain({ deal }: { deal: InboundDeal }) {
   );
 }
 
-// Full received timestamp for the email modal. formatReceived is "Jul 30" — right for
-// a dense list row, but the email view is where the exact arrival time matters. Locale
-// is pinned so this never depends on the viewer's machine.
-function formatTimestamp(iso: string | null): string | null {
+// Received date for the email modal: formatReceived plus the year. Deliberately NOT
+// toLocaleString — that renders in the viewer's zone, and an email stored at 03:12 UTC
+// came out "Jul 30" beside a drawer header reading "JUL 31" for the same message. Every
+// date in the app is the UTC slice, so this one is too.
+function formatFullDate(iso: string | null): string | null {
   if (!iso) return null;
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return null;
-  return d.toLocaleString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  const year = iso.slice(0, 4);
+  const day = formatReceived(iso);
+  return day === DASH ? null : `${day}, ${year}`;
 }
 
 // One label/value row in the original-email modal. Mono label, plain value.
@@ -567,7 +563,9 @@ export function InboundDrawer({
                               <span className="text-sm text-black">
                                 {deal.fromName ?? deal.fromEmail ?? "Unknown sender"}
                               </span>
-                              {deal.fromEmail ? (
+                              {/* Only when it adds something: plenty of senders have no
+                                  display name, and fromName then IS the address. */}
+                              {deal.fromEmail && deal.fromEmail !== deal.fromName ? (
                                 <span className="text-[11px] text-black/50" style={monoFont}>
                                   {deal.fromEmail}
                                 </span>
@@ -739,9 +737,10 @@ export function InboundDrawer({
                 id: viewerAttachment.id,
                 source: "deck",
                 filename: viewerAttachment.filename,
-                docType: detectDocType(
-                  viewerAttachment.filename ?? "",
+                docType: attachmentDocType(
+                  viewerAttachment.filename,
                   viewerAttachment.contentType,
+                  viewerAttachment.kind,
                 ),
                 parseStatus: viewerAttachment.parseStatus,
               }
@@ -776,7 +775,7 @@ export function InboundDrawer({
               <EmailMetaRow
                 label="From"
                 value={
-                  email.fromName && email.fromEmail
+                  email.fromName && email.fromEmail && email.fromName !== email.fromEmail
                     ? `${email.fromName} · ${email.fromEmail}`
                     : (email.fromName ?? email.fromEmail)
                 }
@@ -785,7 +784,7 @@ export function InboundDrawer({
               {email.ccAddrs.length > 0 ? (
                 <EmailMetaRow label="Cc" value={email.ccAddrs.join(", ")} />
               ) : null}
-              <EmailMetaRow label="Received" value={formatTimestamp(email.receivedAt)} />
+              <EmailMetaRow label="Received" value={formatFullDate(email.receivedAt)} />
             </dl>
 
             {email.bodyLead ? (

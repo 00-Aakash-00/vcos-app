@@ -1,5 +1,5 @@
 import { createServiceClient } from "@/lib/supabase/service";
-import { detectDocType, detectStrategy } from "./doc-types";
+import { attachmentDocType, detectStrategy } from "./doc-types";
 
 // Promote a deal's email attachments into its Clarity data room.
 //
@@ -44,16 +44,6 @@ function worthPromoting(a: Attachment): boolean {
   return true;
 }
 
-// Filename heuristics first (a "SAFE.pdf" emailed alongside the deck is legal, not a
-// deck). Fall back to pitch_deck only when the heuristic gives up AND inbound tagged
-// this as the deck — isDeckLike counts any PDF as a deck, so that fallback alone would
-// file every emailed SAFE under pitch_deck.
-function docTypeFor(a: Attachment): string {
-  const detected = detectDocType(a.filename ?? "", a.content_type);
-  if (detected !== "other") return detected;
-  return a.kind === "deck" ? "pitch_deck" : "other";
-}
-
 export async function promoteMessageAttachments(
   companyProfileId: string,
 ): Promise<{ promoted: number }> {
@@ -96,7 +86,7 @@ export async function promoteMessageAttachments(
       const { error } = await svc.from("clarity_documents").insert({
         company_profile_id: companyProfileId,
         kind: "data_room",
-        doc_type: docTypeFor(a),
+        doc_type: attachmentDocType(a.filename, a.content_type, a.kind),
         doc_type_source: "heuristic",
         filename: a.filename,
         content_type: a.content_type,
