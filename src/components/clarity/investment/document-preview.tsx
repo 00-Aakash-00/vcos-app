@@ -1,7 +1,7 @@
 "use client";
 
 import { ExternalLink, FileText, Loader2, TriangleAlert, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { useScrollLockEscape } from "@/hooks/use-scroll-lock-escape";
@@ -49,9 +49,8 @@ export function DocumentPreview({
   const [data, setData] = useState<DocumentPreviewData | null>(null);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
   // Markdown and sheet-table previews scroll; opened from the Flow drawer they could not.
-  useScrollLockEscape(rootRef);
+  const scrollEscapeRef = useScrollLockEscape();
 
   // Mount + enter on open; play the exit then unmount on close.
   useEffect(() => {
@@ -122,7 +121,7 @@ export function DocumentPreview({
   // no such ancestor.
   return createPortal(
     <div
-      ref={rootRef}
+      ref={scrollEscapeRef}
       role="dialog"
       aria-modal="true"
       aria-label={`Preview ${filename}`}

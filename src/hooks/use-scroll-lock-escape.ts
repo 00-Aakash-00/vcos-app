@@ -1,6 +1,6 @@
 "use client";
 
-import { type RefObject, useEffect } from "react";
+import { useCallback } from "react";
 
 // Let an overlay portalled to <body> scroll while a vaul/Radix modal is open beneath it.
 //
@@ -21,9 +21,14 @@ import { type RefObject, useEffect } from "react";
 // Must be a native listener, not React's onWheel: this app hydrates into `document`
 // (App Router), so React's delegated listener is on `document` too, and stopPropagation
 // between two listeners on the SAME node does not stop the sibling.
-export function useScrollLockEscape(ref: RefObject<HTMLElement | null>) {
-  useEffect(() => {
-    const node = ref.current;
+//
+// Returned as a ref CALLBACK, not a ref object, because these overlays return null while
+// closed. A useEffect keyed on a ref object runs once on mount, when the node does not
+// exist yet, and never again — the listener would never be attached. A callback ref fires
+// exactly when the node enters and leaves the DOM, which is the lifetime we want, and its
+// identity is stable so React does not detach it on every render.
+export function useScrollLockEscape() {
+  return useCallback((node: HTMLElement | null) => {
     if (!node) return;
     const stop = (e: Event) => e.stopPropagation();
     node.addEventListener("wheel", stop, { passive: false });
@@ -32,5 +37,5 @@ export function useScrollLockEscape(ref: RefObject<HTMLElement | null>) {
       node.removeEventListener("wheel", stop);
       node.removeEventListener("touchmove", stop);
     };
-  }, [ref]);
+  }, []);
 }
