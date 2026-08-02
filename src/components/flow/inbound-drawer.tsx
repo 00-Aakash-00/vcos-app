@@ -559,13 +559,16 @@ export function InboundDrawer({
                             {deal.source === "email" ? "Original email" : "Submission"}
                           </p>
                           <div className="flex flex-col gap-2.5">
+                            {/* The address goes on its own line only when it adds
+                                something. Plenty of senders have no display name, and the
+                                line above is then already the address. */}
                             <div className="flex flex-col">
                               <span className="text-sm text-black">
                                 {deal.fromName ?? deal.fromEmail ?? "Unknown sender"}
                               </span>
-                              {/* Only when it adds something: plenty of senders have no
-                                  display name, and fromName then IS the address. */}
-                              {deal.fromEmail && deal.fromEmail !== deal.fromName ? (
+                              {deal.fromName &&
+                              deal.fromEmail &&
+                              deal.fromName !== deal.fromEmail ? (
                                 <span className="text-[11px] text-black/50" style={monoFont}>
                                   {deal.fromEmail}
                                 </span>
