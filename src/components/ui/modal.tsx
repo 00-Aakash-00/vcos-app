@@ -1,8 +1,9 @@
 "use client";
 
 import { X } from "lucide-react";
-import { type ReactNode, useEffect, useId } from "react";
+import { type ReactNode, useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
+import { useScrollLockEscape } from "@/hooks/use-scroll-lock-escape";
 import { monoFont } from "@/lib/brand-styles";
 
 interface ModalProps {
@@ -32,6 +33,9 @@ export function Modal({
   children,
 }: ModalProps) {
   const titleId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
+  // Without this the panel below cannot be wheel-scrolled when opened from the Flow drawer.
+  useScrollLockEscape(rootRef);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -60,6 +64,7 @@ export function Modal({
     // "Delete this deal?" on screen. Stopping pointerdown in capture keeps the drawer
     // from dismissing underneath a click that belongs to this dialog.
     <div
+      ref={rootRef}
       className="pointer-events-auto fixed inset-0 z-[60] flex items-center justify-center p-4"
       onPointerDownCapture={(e) => e.stopPropagation()}
     >
