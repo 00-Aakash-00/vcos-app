@@ -27,6 +27,11 @@ export async function runValuationAction(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Please sign in." };
+  // Server Actions resolve by action ID, not by URL, so the proxy's email gate
+  // never runs for them. Every entry point re-checks the claim itself.
+  if (user.app_metadata?.email_otp_verified !== true) {
+    return { ok: false, error: "Verify your email address to continue." };
+  }
 
   const { data: profile } = await supabase
     .from("company_profiles")

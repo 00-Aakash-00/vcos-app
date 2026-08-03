@@ -678,6 +678,47 @@ export type Database = {
           },
         ];
       };
+      email_verifications: {
+        Row: {
+          attempts: number;
+          code_hash: string;
+          consumed_at: string | null;
+          created_at: string;
+          expires_at: string;
+          id: string;
+          salt: string;
+          user_id: string;
+        };
+        Insert: {
+          attempts?: number;
+          code_hash: string;
+          consumed_at?: string | null;
+          created_at?: string;
+          expires_at: string;
+          id?: string;
+          salt: string;
+          user_id: string;
+        };
+        Update: {
+          attempts?: number;
+          code_hash?: string;
+          consumed_at?: string | null;
+          created_at?: string;
+          expires_at?: string;
+          id?: string;
+          salt?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "email_verifications_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       fund_invitations: {
         Row: {
           accepted_at: string | null;
@@ -1105,6 +1146,7 @@ export type Database = {
         Row: {
           created_at: string;
           email: string;
+          email_verified_at: string | null;
           full_name: string | null;
           id: string;
           updated_at: string;
@@ -1112,6 +1154,7 @@ export type Database = {
         Insert: {
           created_at?: string;
           email: string;
+          email_verified_at?: string | null;
           full_name?: string | null;
           id: string;
           updated_at?: string;
@@ -1119,6 +1162,7 @@ export type Database = {
         Update: {
           created_at?: string;
           email?: string;
+          email_verified_at?: string | null;
           full_name?: string | null;
           id?: string;
           updated_at?: string;
@@ -3372,6 +3416,10 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      charge_verification_attempt: {
+        Args: { p_id: string; p_max: number };
+        Returns: number;
       };
       create_fund: {
         Args: { p_name: string };

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { requireVerified } from "@/lib/auth/queries";
 import { sendInviteEmail } from "@/lib/email/invite";
 import { createClient } from "@/lib/supabase/server";
 import { validateEmail, validateName, validatePassword } from "@/lib/validation";
@@ -18,6 +19,9 @@ function friendlyDbError(message: string | undefined, fallback: string): string 
 }
 
 export async function createFund(name: string): Promise<ActionResult<{ fundId: string }>> {
+  const denied = await requireVerified();
+  if (denied) return { ok: false, error: denied };
+
   const n = validateName(name, "Fund name");
   if (!n.ok) return { ok: false, error: n.error };
 
@@ -31,6 +35,9 @@ export async function createFund(name: string): Promise<ActionResult<{ fundId: s
 }
 
 export async function switchFund(fundId: string | null): Promise<ActionResult> {
+  const denied = await requireVerified();
+  if (denied) return { ok: false, error: denied };
+
   if (fundId) await setActiveFundCookie(fundId);
   else await clearActiveFundCookie();
   revalidatePath("/", "layout");
@@ -38,6 +45,9 @@ export async function switchFund(fundId: string | null): Promise<ActionResult> {
 }
 
 export async function renameFund(fundId: string, name: string): Promise<ActionResult> {
+  const denied = await requireVerified();
+  if (denied) return { ok: false, error: denied };
+
   const n = validateName(name, "Fund name");
   if (!n.ok) return { ok: false, error: n.error };
 
@@ -63,6 +73,11 @@ export async function updateProfile(fullName: string): Promise<ActionResult> {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "You are not signed in." };
+  // Server Actions resolve by action ID, not by URL, so the proxy's email gate
+  // never runs for them. Every entry point re-checks the claim itself.
+  if (user.app_metadata?.email_otp_verified !== true) {
+    return { ok: false, error: "Verify your email address to continue." };
+  }
 
   const { error } = await supabase
     .from("profiles")
@@ -75,6 +90,9 @@ export async function updateProfile(fullName: string): Promise<ActionResult> {
 }
 
 export async function changePassword(newPassword: string): Promise<ActionResult> {
+  const denied = await requireVerified();
+  if (denied) return { ok: false, error: denied };
+
   const p = validatePassword(newPassword);
   if (!p.ok) return { ok: false, error: p.error };
 
@@ -99,6 +117,9 @@ export async function inviteMember(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "You are not signed in." };
+  if (user.app_metadata?.email_otp_verified !== true) {
+    return { ok: false, error: "Verify your email address to continue." };
+  }
 
   if (e.value === (user.email ?? "").toLowerCase()) {
     return { ok: false, error: "You can't invite yourself." };
@@ -134,6 +155,9 @@ export async function inviteMember(
 }
 
 export async function revokeInvitation(invitationId: string): Promise<ActionResult> {
+  const denied = await requireVerified();
+  if (denied) return { ok: false, error: denied };
+
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("fund_invitations")
@@ -147,6 +171,9 @@ export async function revokeInvitation(invitationId: string): Promise<ActionResu
 }
 
 export async function acceptInvitation(token: string): Promise<ActionResult> {
+  const denied = await requireVerified();
+  if (denied) return { ok: false, error: denied };
+
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("accept_invitation", { p_token: token });
   if (error) return { ok: false, error: error.message };
@@ -161,6 +188,8 @@ export async function changeMemberRole(
   userId: string,
   role: FundRole,
 ): Promise<ActionResult> {
+  const denied = await requireVerified();
+  if (denied) return { ok: false, error: denied };
   if (!ROLES.includes(role)) return { ok: false, error: "Invalid role." };
 
   const supabase = await createClient();
@@ -181,6 +210,9 @@ export async function changeMemberRole(
 }
 
 export async function removeMember(fundId: string, userId: string): Promise<ActionResult> {
+  const denied = await requireVerified();
+  if (denied) return { ok: false, error: denied };
+
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("fund_members")
@@ -203,6 +235,9 @@ export async function leaveFund(fundId: string): Promise<ActionResult> {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "You are not signed in." };
+  if (user.app_metadata?.email_otp_verified !== true) {
+    return { ok: false, error: "Verify your email address to continue." };
+  }
 
   const { data, error } = await supabase
     .from("fund_members")
@@ -221,6 +256,9 @@ export async function leaveFund(fundId: string): Promise<ActionResult> {
 }
 
 export async function deleteFund(fundId: string): Promise<ActionResult> {
+  const denied = await requireVerified();
+  if (denied) return { ok: false, error: denied };
+
   const supabase = await createClient();
   const { data, error } = await supabase.from("funds").delete().eq("id", fundId).select("id");
   if (error) return { ok: false, error: "Could not delete the fund." };

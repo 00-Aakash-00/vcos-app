@@ -1,6 +1,7 @@
 "use server";
 
 import { after } from "next/server";
+import { requireVerified } from "@/lib/auth/queries";
 import type { ActionResult } from "@/lib/clarity/dd/actions";
 import type { Json } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
@@ -37,6 +38,11 @@ export async function sendChatMessage(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Please sign in." };
+  // Server Actions resolve by action ID, not by URL, so the proxy's email gate
+  // never runs for them. Every entry point re-checks the claim itself.
+  if (user.app_metadata?.email_otp_verified !== true) {
+    return { ok: false, error: "Verify your email address to continue." };
+  }
 
   // RLS-scoped read confirms the investment is visible to the caller.
   const { data: profile } = await supabase
@@ -147,6 +153,9 @@ export async function retryChatTurn(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Please sign in." };
+  if (user.app_metadata?.email_otp_verified !== true) {
+    return { ok: false, error: "Verify your email address to continue." };
+  }
 
   const { data: thread } = await supabase
     .from("clarity_chat_threads")
@@ -224,18 +233,22 @@ export async function retryChatTurn(
 }
 
 // Polling/read endpoints for the drawer (RLS-scoped through the SSR client).
+// They read real conversation content, so an unverified caller sees nothing.
 export async function listChatThreadsAction(
   companyProfileId: string,
 ): Promise<ChatThreadSummary[]> {
+  if (await requireVerified()) return [];
   return listChatThreads(companyProfileId);
 }
 
 export async function getChatThreadAction(threadId: string): Promise<ChatThreadDetail | null> {
+  if (await requireVerified()) return null;
   return getChatThread(threadId);
 }
 
 export async function getChatTurnAction(
   turnId: string,
 ): Promise<{ turn: ChatActiveTurnView; message: ChatMessageView | null } | null> {
+  if (await requireVerified()) return null;
   return getChatTurn(turnId);
 }

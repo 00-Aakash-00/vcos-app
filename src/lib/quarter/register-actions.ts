@@ -25,6 +25,17 @@ async function currentUser() {
   return user;
 }
 
+// Server Actions resolve by action ID, not by URL, so the proxy's email gate
+// never runs for them. Every write gate below re-checks the claim itself.
+async function unverifiedError(): Promise<string | null> {
+  const user = await currentUser();
+  if (!user) return "Not signed in.";
+  if (user.app_metadata?.email_otp_verified !== true) {
+    return "Verify your email address to continue.";
+  }
+  return null;
+}
+
 // Visibility (RLS) + non-viewer write gate on the term's vehicle.
 async function termWriteGate(termId: string): Promise<
   | { error: string }
@@ -39,6 +50,8 @@ async function termWriteGate(termId: string): Promise<
       };
     }
 > {
+  const denied = await unverifiedError();
+  if (denied) return { error: denied };
   const supabase = await createClient();
   const { data: term } = await supabase
     .from("qc_terms")
@@ -242,6 +255,8 @@ export async function assembleQuarter(
   qcFundId: string,
   periodEnd: string,
 ): Promise<ActionResult<{ runId: string | null; blockers: AssembleBlocker[] }>> {
+  const denied = await unverifiedError();
+  if (denied) return { ok: false, error: denied };
   const supabase = await createClient();
   const { data: vehicle } = await supabase
     .from("qc_funds")
@@ -317,6 +332,8 @@ export async function retryAssemble(
   qcFundId: string,
   periodEnd: string,
 ): Promise<ActionResult<null>> {
+  const denied = await unverifiedError();
+  if (denied) return { ok: false, error: denied };
   const supabase = await createClient();
   const { data: vehicle } = await supabase
     .from("qc_funds")
@@ -366,6 +383,8 @@ export async function getAssembleBlockers(
   qcFundId: string,
   periodEnd: string,
 ): Promise<ActionResult<AssembleBlocker[]>> {
+  const denied = await unverifiedError();
+  if (denied) return { ok: false, error: denied };
   const supabase = await createClient();
   const { data: vehicle } = await supabase
     .from("qc_funds")
@@ -406,6 +425,8 @@ async function kickQuarterWork(runId: string): Promise<void> {
 async function runWriteGate(
   runId: string,
 ): Promise<{ error: string } | { error: null; qcFundId: string; periodEnd: string | null }> {
+  const denied = await unverifiedError();
+  if (denied) return { error: denied };
   const supabase = await createClient();
   const { data: run } = await supabase
     .from("qc_runs")

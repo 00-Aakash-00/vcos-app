@@ -10,6 +10,7 @@
 
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
+import { requireVerified } from "@/lib/auth/queries";
 import { cleanDashes, sanitizeModelText } from "@/lib/clarity/text";
 import { getActiveContext } from "@/lib/funds/context";
 import { startParseJob } from "@/lib/inbound/llamaparse";
@@ -48,6 +49,11 @@ async function resolveScope(): Promise<ActionResult<Scope>> {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Please sign in." };
+  // Server Actions resolve by action ID, not by URL, so the proxy's email gate
+  // never runs for them. Every entry point re-checks the claim itself.
+  if (user.app_metadata?.email_otp_verified !== true) {
+    return { ok: false, error: "Verify your email address to continue." };
+  }
 
   const { context } = await getActiveContext();
   if (context.kind === "fund") {
@@ -308,6 +314,9 @@ export async function startPlaybookRun(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Please sign in." };
+  if (user.app_metadata?.email_otp_verified !== true) {
+    return { ok: false, error: "Verify your email address to continue." };
+  }
 
   // RLS-scoped read proves visibility.
   const { data: sheet } = await supabase
@@ -365,6 +374,9 @@ export async function runSimulationAction(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Please sign in." };
+  if (user.app_metadata?.email_otp_verified !== true) {
+    return { ok: false, error: "Verify your email address to continue." };
+  }
 
   const detail = await getTermSheetDetail(termSheetId);
   if (!detail) return { ok: false, error: "Term sheet not found." };
@@ -396,7 +408,9 @@ export async function runSimulationAction(
 }
 
 // Polling endpoint for the live run timeline (RLS-scoped through the SSR client).
+// It carries the analyzed clauses, so an unverified caller reads nothing.
 export async function getTermSheetProgressAction(id: string): Promise<TermSheetDetail | null> {
+  if (await requireVerified()) return null;
   return getTermSheetDetail(id);
 }
 
@@ -405,6 +419,9 @@ export async function getTermSheetProgressAction(id: string): Promise<TermSheetD
 export async function rerunTermSheetAnalysis(
   termSheetId: string,
 ): Promise<ActionResult<{ runId: string }>> {
+  const denied = await requireVerified();
+  if (denied) return { ok: false, error: denied };
+
   // RLS-scoped read proves visibility; writes go through the service client.
   const supabase = await createClient();
   const { data: sheet } = await supabase

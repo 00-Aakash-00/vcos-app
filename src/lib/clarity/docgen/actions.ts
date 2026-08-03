@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
+import { requireVerified } from "@/lib/auth/queries";
 import type { Json } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -50,6 +51,11 @@ async function authorize(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Please sign in." };
+  // Server Actions resolve by action ID, not by URL, so the proxy's email gate
+  // never runs for them. Every entry point re-checks the claim itself.
+  if (user.app_metadata?.email_otp_verified !== true) {
+    return { ok: false, error: "Verify your email address to continue." };
+  }
   const { data: profile } = await supabase
     .from("company_profiles")
     .select("id, user_id, fund_id")
@@ -242,6 +248,8 @@ async function companyNameInScope(
 }
 
 export async function getGeneratedDocumentUrl(documentId: string): Promise<ActionResult<string>> {
+  const denied = await requireVerified();
+  if (denied) return { ok: false, error: denied };
   const supabase = await createClient();
   const { data: doc, error } = await supabase
     .from("generated_documents")
@@ -281,6 +289,8 @@ export interface GeneratedDocPreviewData {
 export async function getGeneratedDocumentPreview(
   documentId: string,
 ): Promise<ActionResult<GeneratedDocPreviewData>> {
+  const denied = await requireVerified();
+  if (denied) return { ok: false, error: denied };
   // RLS scopes this read to documents the user may see; out-of-scope rows return null.
   const supabase = await createClient();
   const { data: doc, error } = await supabase

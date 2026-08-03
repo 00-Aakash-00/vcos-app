@@ -10,6 +10,7 @@
 
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
+import { requireVerified } from "@/lib/auth/queries";
 import { detectStrategy } from "@/lib/clarity/documents/doc-types";
 import { getActiveContext } from "@/lib/funds/context";
 import { extractCompanyProfile } from "@/lib/inbound/actions";
@@ -30,12 +31,18 @@ const asEmails = (raw: unknown): string[] =>
 // VISIBILITY; these actions write via the service role). Personal-scope rows
 // are owner-only by RLS visibility already. Returns an error message or null.
 async function writeAccessError(fundId: string | null): Promise<string | null> {
-  if (!fundId) return null;
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return "Not signed in.";
+  // Server Actions resolve by action ID, not by URL, so the proxy's email gate
+  // never runs for them. Checked above the personal-scope exit so personal
+  // writes are covered too.
+  if (user.app_metadata?.email_otp_verified !== true) {
+    return "Verify your email address to continue.";
+  }
+  if (!fundId) return null;
   const { data: member } = await supabase
     .from("fund_members")
     .select("role")
@@ -55,6 +62,9 @@ async function writeAccessError(fundId: string | null): Promise<string | null> {
 // company. The permission gate IS the authenticated status update — RLS
 // (owner or fund member >= member) decides, never this code.
 export async function promoteToPortfolio(profileId: string): Promise<ActionResult<string>> {
+  const denied = await requireVerified();
+  if (denied) return { ok: false, error: denied };
+
   const supabase = await createClient();
   const { data: profile } = await supabase
     .from("company_profiles")
@@ -142,6 +152,9 @@ export async function addPulseCompany(input: NewPulseCompany): Promise<ActionRes
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Not signed in." };
+  if (user.app_metadata?.email_otp_verified !== true) {
+    return { ok: false, error: "Verify your email address to continue." };
+  }
 
   const founderEmails = [
     ...new Set((input.founderEmails ?? []).map((e) => e.trim().toLowerCase()).filter(Boolean)),
@@ -338,6 +351,9 @@ export async function updatePulseCompanySettings(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Not signed in." };
+  if (user.app_metadata?.email_otp_verified !== true) {
+    return { ok: false, error: "Verify your email address to continue." };
+  }
   const { data: company } = await supabase
     .from("pulse_companies")
     .select("id, fund_id")

@@ -7,6 +7,7 @@
 
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
+import { requireVerified } from "@/lib/auth/queries";
 import type { ActionResult } from "@/lib/inbound/deal-actions";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -32,6 +33,9 @@ async function visibleProfile(
 // server action's after() may be killed long before that on Vercel. The
 // minutely cron drain is the guarantee either way.
 export async function rescoreDeal(profileId: string): Promise<ActionResult> {
+  const denied = await requireVerified();
+  if (denied) return { ok: false, error: denied };
+
   const profile = await visibleProfile(profileId);
   if (!profile) return { ok: false, error: "Deal not found." };
 
@@ -54,6 +58,9 @@ export async function assignDeal(
   profileId: string,
   assigneeId: string | null,
 ): Promise<ActionResult> {
+  const denied = await requireVerified();
+  if (denied) return { ok: false, error: denied };
+
   const supabase = await createClient();
   const { data: profile } = await supabase
     .from("company_profiles")
@@ -93,6 +100,9 @@ export async function assignDeal(
 // the fund's own thesis-basis lines; the result is stored for the panel and
 // returned for immediate display. Copy-only — nothing is ever sent.
 export async function generatePassNote(profileId: string): Promise<ActionResult<string>> {
+  const denied = await requireVerified();
+  if (denied) return { ok: false, error: denied };
+
   const supabase = await createClient();
   const { data: profile } = await supabase
     .from("company_profiles")

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { DD_MODEL } from "@/lib/ai/sdk";
+import { requireVerified } from "@/lib/auth/queries";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { ingestCompanySite } from "./ingest-site";
@@ -23,6 +24,11 @@ export async function startDdRun(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Please sign in." };
+  // Server Actions resolve by action ID, not by URL, so the proxy's email gate
+  // never runs for them. Every entry point re-checks the claim itself.
+  if (user.app_metadata?.email_otp_verified !== true) {
+    return { ok: false, error: "Verify your email address to continue." };
+  }
 
   // RLS-scoped read confirms the investment is visible to the caller.
   const { data: profile } = await supabase
@@ -79,6 +85,8 @@ export async function startDdRun(
 }
 
 // Polling endpoint for the live progress UI (RLS-scoped through the SSR client).
+// It carries the finished report, so an unverified caller reads an empty run.
 export async function getDdProgressAction(companyProfileId: string): Promise<DdProgress> {
+  if (await requireVerified()) return { run: null, steps: [] };
   return getDdProgress(companyProfileId);
 }

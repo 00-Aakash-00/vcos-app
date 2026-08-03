@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { requireVerified } from "@/lib/auth/queries";
 import { getActiveContext } from "@/lib/funds/context";
 import { createClient } from "@/lib/supabase/server";
 import { generateRawKey, hashKey } from "./api-keys";
@@ -18,6 +19,11 @@ export async function createApiKey(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Not authenticated." };
+  // Second layer behind the proxy gate: minting a key is the abuse path that
+  // would otherwise outlive an unverified session.
+  if (user.app_metadata?.email_otp_verified !== true) {
+    return { ok: false, error: "Verify your email before creating an API key." };
+  }
 
   const raw = generateRawKey();
   const prefix = raw.slice(0, 16);
@@ -39,6 +45,9 @@ export async function createApiKey(
 }
 
 export async function revokeApiKey(id: string): Promise<ActionResult> {
+  const denied = await requireVerified();
+  if (denied) return { ok: false, error: denied };
+
   const supabase = await createClient();
   const { error } = await supabase
     .from("api_keys")

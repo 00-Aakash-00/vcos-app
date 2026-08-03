@@ -2,11 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
+import { requireVerified } from "@/lib/auth/queries";
 import { getActiveContext } from "@/lib/funds/context";
-import { getParseMarkdown, getParseStatus, startParseJob } from "@/lib/inbound/llamaparse";
 import { getPageContents } from "@/lib/inbound/search";
 import { assertSafeUrl, safeFetch } from "@/lib/inbound/ssrf";
-import type { Json } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import {
@@ -15,10 +14,10 @@ import {
   detectDocType,
   detectStrategy,
   normalizeDocType,
-  parseInstructionFor,
 } from "./doc-types";
 import { enrichClarityDocument, rebuildCompanyWiki } from "./enrich";
-import { parseTabularInE2B, type TabularStructured } from "./tabular";
+import { processClarityDocument } from "./parse";
+import type { TabularStructured } from "./tabular";
 
 const BUCKET = "clarity-documents";
 
@@ -41,6 +40,11 @@ async function authorizeProfile(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Please sign in." };
+  // Server Actions resolve by action ID, not by URL, so the proxy's email gate
+  // never runs for them. Every entry point re-checks the claim itself.
+  if (user.app_metadata?.email_otp_verified !== true) {
+    return { ok: false, error: "Verify your email address to continue." };
+  }
   const { data: profile } = await supabase
     .from("company_profiles")
     .select("id, user_id, fund_id")
@@ -349,101 +353,6 @@ export async function addClarityDocumentFromUrl(
   return { ok: true, data: { id: row.id } };
 }
 
-// Background processing: download from storage and parse to markdown. Spreadsheets go
-// through deterministic E2B/pandas extraction (exact cells + structured JSON); all
-// other rich files go through LlamaParse with a document-type-aware instruction.
-export async function processClarityDocument(documentId: string): Promise<void> {
-  const svc = createServiceClient();
-
-  // Mark the parse DEFINITIVELY failed (terminal: LlamaParse error, timeout, or an
-  // unexpected exception). Best-effort + never throws; logs if even this write fails.
-  const markFailed = async (reason: string) => {
-    const { error } = await svc
-      .from("clarity_documents")
-      .update({ parse_status: "failed", error: reason })
-      .eq("id", documentId);
-    if (error) console.error("[clarity] could not mark parse failed:", documentId, error.message);
-  };
-
-  // Save the parsed result. Returns true on success. On a (transient) write failure it
-  // logs and returns false WITHOUT marking failed: the row stays 'parsing', so the cron
-  // stuck-parse sweep (claimStuckParseDocs) re-kicks it rather than losing the document
-  // or falsely reporting it parsed. Enrichment is scheduled only when the save lands.
-  const saveParsed = async (fields: { markdown: string; structured?: Json }): Promise<boolean> => {
-    const { error } = await svc
-      .from("clarity_documents")
-      .update({ parse_status: "parsed", ...fields })
-      .eq("id", documentId);
-    if (error) {
-      console.error(
-        "[clarity] parse save failed (will retry via sweep):",
-        documentId,
-        error.message,
-      );
-      return false;
-    }
-    return true;
-  };
-  // after() throws outside a request scope (a script, a plain node context). This runs
-  // inside the try below, where that throw would land in the catch and markFailed would
-  // overwrite the parse_status:'parsed' just written — a successful parse recorded as a
-  // failure. Guarded, so a non-request caller enriches inline instead.
-  const scheduleEnrich = () => {
-    const enrich = () =>
-      enrichClarityDocument(documentId).catch((e) => console.error("[clarity] enrich failed:", e));
-    try {
-      after(enrich);
-    } catch {
-      void enrich();
-    }
-  };
-
-  const { data: doc } = await svc
-    .from("clarity_documents")
-    .select("id, filename, content_type, storage_path, doc_type, bucket")
-    .eq("id", documentId)
-    .maybeSingle();
-  if (!doc?.storage_path) return;
-  try {
-    // doc.bucket, not BUCKET: a promoted email attachment's bytes live in the inbound
-    // bucket. Reading the wrong one would 404 and mark a perfectly good file failed.
-    const { data: blob, error } = await svc.storage.from(doc.bucket).download(doc.storage_path);
-    if (error || !blob) throw new Error("Could not download the uploaded file.");
-    const bytes = Buffer.from(await blob.arrayBuffer());
-    const strategy = detectStrategy(doc.filename ?? "", doc.content_type);
-
-    if (strategy === "tabular") {
-      const { markdown, structured } = await parseTabularInE2B(bytes, doc.filename ?? "sheet.csv");
-      if (await saveParsed({ markdown, structured: structured as unknown as Json }))
-        scheduleEnrich();
-      return;
-    }
-
-    const jobId = await startParseJob(
-      bytes,
-      doc.filename ?? "document",
-      doc.content_type ?? "application/pdf",
-      parseInstructionFor(normalizeDocType(doc.doc_type)),
-    );
-    for (let i = 0; i < 60; i++) {
-      const status = await getParseStatus(jobId);
-      if (status === "SUCCESS") {
-        const md = await getParseMarkdown(jobId);
-        if (await saveParsed({ markdown: md })) scheduleEnrich();
-        return;
-      }
-      if (status === "ERROR" || status === "CANCELED") {
-        await markFailed(`LlamaParse ${status}`);
-        return;
-      }
-      await new Promise((r) => setTimeout(r, 3_000));
-    }
-    await markFailed("Parsing timed out.");
-  } catch (e) {
-    await markFailed(e instanceof Error ? e.message : String(e));
-  }
-}
-
 // Override a document's auto-detected type (the user knows best). Updates the type
 // only; it re-aims the agents' comprehension guidance without re-parsing the file.
 export async function setClarityDocumentType(
@@ -481,6 +390,8 @@ export async function setClarityDocumentType(
 
 // Short-lived signed URL to view/download an uploaded document.
 export async function getClarityDocumentUrl(documentId: string): Promise<ActionResult<string>> {
+  const denied = await requireVerified();
+  if (denied) return { ok: false, error: denied };
   const supabase = await createClient();
   const { data: doc, error } = await supabase
     .from("clarity_documents")
@@ -521,6 +432,8 @@ export async function getClarityDocumentPreview(
   documentId: string,
   source: "upload" | "deck",
 ): Promise<ActionResult<DocumentPreviewData>> {
+  const denied = await requireVerified();
+  if (denied) return { ok: false, error: denied };
   const supabase = await createClient();
   const svc = createServiceClient();
 

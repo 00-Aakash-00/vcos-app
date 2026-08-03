@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
+import { requireVerified } from "@/lib/auth/queries";
 import { markScopeScoresStale } from "@/lib/flow/score/run";
 import type { ActionResult } from "@/lib/funds/types";
 import type { Json } from "@/lib/supabase/database.types";
@@ -18,6 +19,9 @@ const MODEL_LABEL = "openai/gpt-oss-120b";
 export async function extractThesisAction(
   rawText: string,
 ): Promise<ActionResult<ThesisExtraction>> {
+  const denied = await requireVerified();
+  if (denied) return { ok: false, error: denied };
+
   const text = (rawText ?? "").trim();
   if (text.length < 12) {
     return { ok: false, error: "Add a little more about your thesis so we can analyze it." };
@@ -48,6 +52,11 @@ export async function saveThesis(input: SaveThesisInput): Promise<ActionResult> 
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "You are not signed in." };
+  // Server Actions resolve by action ID, not by URL, so the proxy's email gate
+  // never runs for them. Every entry point re-checks the claim itself.
+  if (user.app_metadata?.email_otp_verified !== true) {
+    return { ok: false, error: "Verify your email address to continue." };
+  }
 
   const isFund = input.scope === "fund";
   if (isFund && !input.fundId) return { ok: false, error: "Missing fund." };

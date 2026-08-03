@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
+import { requireVerified } from "@/lib/auth/queries";
 import { promoteMessageAttachments } from "@/lib/clarity/documents/promote";
 import { ensureScoreQueued, kickScoreRun } from "@/lib/flow/score/run";
 import { getActiveContext } from "@/lib/funds/context";
@@ -71,6 +72,9 @@ export async function saveProfileEdits(
   profileId: string,
   edits: Record<string, string>,
 ): Promise<ActionResult> {
+  const denied = await requireVerified();
+  if (denied) return { ok: false, error: denied };
+
   const supabase = await createClient();
   const { data: row, error } = await supabase
     .from("company_profiles")
@@ -136,6 +140,9 @@ export async function updateProfileStatus(
   profileId: string,
   status: ReviewStatus,
 ): Promise<ActionResult> {
+  const denied = await requireVerified();
+  if (denied) return { ok: false, error: denied };
+
   const supabase = await createClient();
   // .select("id") so an RLS-filtered no-op is a failure, not a silent success. Without
   // it this reported ok on zero rows changed, and moveToDiligence would then promote
@@ -157,6 +164,9 @@ export async function updateProfileStatus(
 // appears in Clarity (with its files). This is the persisted version of the old
 // local-only "move to diligence".
 export async function moveToDiligence(profileId: string): Promise<ActionResult> {
+  const denied = await requireVerified();
+  if (denied) return { ok: false, error: denied };
+
   const result = await updateProfileStatus(profileId, "diligence");
   if (!result.ok) return result;
 
@@ -187,6 +197,11 @@ export async function deleteInboundDeal(profileId: string): Promise<ActionResult
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Please sign in." };
+  // Server Actions resolve by action ID, not by URL, so the proxy's email gate
+  // never runs for them. Every entry point re-checks the claim itself.
+  if (user.app_metadata?.email_otp_verified !== true) {
+    return { ok: false, error: "Verify your email address to continue." };
+  }
 
   // The authenticated read enforces RLS visibility (owner or fund member).
   const { data: profile } = await supabase
@@ -254,6 +269,9 @@ export async function deleteInboundDeal(profileId: string): Promise<ActionResult
 // workspace as well: this action just became reachable from Flow, where the drawer is
 // always rendered inside one specific workspace's chrome.
 export async function getAttachmentUrl(attachmentId: string): Promise<ActionResult<string>> {
+  const denied = await requireVerified();
+  if (denied) return { ok: false, error: denied };
+
   const supabase = await createClient();
   const { context } = await getActiveContext();
   const { data: att, error } = await supabase
@@ -312,6 +330,9 @@ function splitForwarded(text: string): { lead: string; quoted: string | null } {
 export async function getOriginalEmail(
   profileId: string,
 ): Promise<ActionResult<OriginalEmail | null>> {
+  const denied = await requireVerified();
+  if (denied) return { ok: false, error: denied };
+
   const supabase = await createClient();
   const { context } = await getActiveContext();
   let query = supabase

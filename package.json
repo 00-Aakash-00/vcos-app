@@ -35,10 +35,12 @@
     "p-limit": "^7.3.0",
     "react": "19.2.6",
     "react-dom": "19.2.6",
+    "react-email": "^6.9.1",
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
     "resend": "^6.12.2",
     "sonner": "2.0.7",
+    "undici": "^8.9.0",
     "vaul": "1.1.2",
     "zod": "^4.4.3"
   },

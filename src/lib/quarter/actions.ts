@@ -27,10 +27,17 @@ async function currentUser() {
 // Writes to fund-scoped rows require a non-viewer membership. Personal-scope
 // rows are owner-only by RLS visibility already.
 async function writeAccessError(fundId: string | null): Promise<string | null> {
-  if (!fundId) return null;
   const supabase = await createClient();
   const user = await currentUser();
   if (!user) return "Not signed in.";
+  // Server Actions resolve by action ID, not by URL, so the proxy's email gate
+  // never runs for them. Checked above the personal-scope exit because every
+  // action in this file funnels through here (directly or via
+  // vehicleWriteGate), which makes this the one place that covers them all.
+  if (user.app_metadata?.email_otp_verified !== true) {
+    return "Verify your email address to continue.";
+  }
+  if (!fundId) return null;
   const { data: member } = await supabase
     .from("fund_members")
     .select("role")

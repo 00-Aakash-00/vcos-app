@@ -8,6 +8,7 @@
 
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
+import { requireVerified } from "@/lib/auth/queries";
 import type { ActionResult } from "@/lib/inbound/deal-actions";
 import type { Json } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
@@ -45,6 +46,11 @@ async function authorizeObservation(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Not signed in." };
+  // Server Actions resolve by action ID, not by URL, so the proxy's email gate
+  // never runs for them. Every entry point re-checks the claim itself.
+  if (user.app_metadata?.email_otp_verified !== true) {
+    return { ok: false, error: "Verify your email address to continue." };
+  }
 
   const { data: obs } = await supabase
     .from("pulse_observations")
@@ -250,6 +256,9 @@ export async function rejectObservation(observationId: string): Promise<ActionRe
 export async function confirmUpdateObservations(
   updateId: string,
 ): Promise<ActionResult<{ confirmed: number; remaining: number }>> {
+  const denied = await requireVerified();
+  if (denied) return { ok: false, error: denied };
+
   const supabase = await createClient();
   const { data: rows } = await supabase
     .from("pulse_observations")

@@ -7,7 +7,7 @@ import {
   processPendingRuns,
   runDueDiligence,
 } from "@/lib/clarity/dd/orchestrate";
-import { processClarityDocument } from "@/lib/clarity/documents/actions";
+import { processClarityDocument } from "@/lib/clarity/documents/parse";
 import { promotePendingAttachments } from "@/lib/clarity/documents/promote";
 import { processPendingDealScores, runDealScore } from "@/lib/flow/score/run";
 
